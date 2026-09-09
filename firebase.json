@@ -16,6 +16,7 @@
       ".git",
       ".migration-reports",
       "migration",
+      "scripts",
       "__tests__",
       "coverage",
       "firebase-debug.log",

@@ -15,13 +15,13 @@
         ".read": "auth != null && (auth.token.role == 'ADMIN' || auth.token.role == 'POLICIA' || auth.token.role == 'SALUD' || auth.token.role == 'BOMBEROS')",
         "$emergenciaId": {
           ".read": "auth != null && data.child('vecinoId').val() == auth.uid",
-          ".write": "auth != null && auth.token.role == 'VECINO' && newData.child('vecinoId').val() == auth.uid",
+          ".write": "auth != null && auth.token.role == 'VECINO' && root.child('tracking/despachos').child($emergenciaId).child('vecinoId').val() == auth.uid && (!data.exists() || data.child('vecinoId').val() == auth.uid) && newData.child('vecinoId').val() == auth.uid",
           ".validate": "newData.hasChildren(['latitud', 'longitud', 'vecinoId', 'ultimaActualizacion']) && newData.child('latitud').isNumber() && newData.child('longitud').isNumber() && newData.child('vecinoId').isString() && newData.child('ultimaActualizacion').isNumber()"
         }
       },
       "despachos": {
         "$emergenciaId": {
-          ".read": "auth != null && (data.child('vecinoId').val() == auth.uid || root.child('tracking/emergencias').child($emergenciaId).child('vecinoId').val() == auth.uid || data.child('patrullaId').val() == auth.uid || auth.token.role == 'ADMIN' || auth.token.role == 'POLICIA' || auth.token.role == 'SALUD' || auth.token.role == 'BOMBEROS')",
+          ".read": "auth != null && (data.child('vecinoId').val() == auth.uid || data.child('patrullaId').val() == auth.uid || auth.token.role == 'ADMIN' || auth.token.role == 'POLICIA' || auth.token.role == 'SALUD' || auth.token.role == 'BOMBEROS')",
           ".write": false
         }
       }

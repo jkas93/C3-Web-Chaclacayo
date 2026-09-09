@@ -55,7 +55,7 @@ export function getUnidadIcon(tipoServicio: string, isActive: boolean, isAssigne
   const htmlContent = `
     <div class="marker-rotation-container" style="position: relative; width: ${size}px; height: ${size}px; display: flex; align-items: center; justify-content: center; transform: rotate(0deg); transition: transform 0.8s ease-out;">
       ${isAssigned ? `<div style="position: absolute; width: 100%; height: 100%; border: 3px dashed #00BFFF; border-radius: 50%; box-sizing: border-box;"></div>` : ''}
-      <img src="${imgSource}" style="width: 100%; height: 100%; object-fit: contain; filter: ${isActive ? 'drop-shadow(0px 4px 6px rgba(0,0,0,0.3))' : 'grayscale(100%) opacity(70%) drop-shadow(0px 4px 6px rgba(0,0,0,0.3))'};" />
+      <img src="${imgSource}" style="width: 100%; height: 100%; object-fit: contain; transform: rotate(${tipoServicio === 'SALUD' || tipoServicio === 'BOMBEROS' ? 0 : 180}deg); filter: ${isActive ? 'drop-shadow(0px 4px 6px rgba(0,0,0,0.3))' : 'grayscale(100%) opacity(70%) drop-shadow(0px 4px 6px rgba(0,0,0,0.3))'};" />
     </div>
   `;
 
@@ -67,6 +67,10 @@ export function getUnidadIcon(tipoServicio: string, isActive: boolean, isAssigne
 
 export function lerp(a: number, b: number, t: number): number {
   return a + (b - a) * t;
+}
+
+export function nearestBearing(from: number, to: number): number {
+  return from + ((((to - from) % 360) + 540) % 360) - 180;
 }
 
 export function calculateBearing(lat1: number, lng1: number, lat2: number, lng2: number): number {

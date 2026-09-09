@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useGoogleMap } from '@react-google-maps/api';
-import { lerp, calculateBearing } from '../utils/MapMarkerUtils';
+import { lerp, calculateBearing, nearestBearing } from '../utils/MapMarkerUtils';
 
 export const CustomAdvancedMarker = ({ position, iconData, zIndex, onClick, animate = true }: {
   position: google.maps.LatLngLiteral;
@@ -18,13 +18,18 @@ export const CustomAdvancedMarker = ({ position, iconData, zIndex, onClick, anim
   const targetPosRef = useRef<google.maps.LatLngLiteral>(position);
   const rafRef = useRef<number | null>(null);
   const startTimeRef = useRef<number | null>(null);
+  const bearingRef = useRef(0);
   const ANIM_DURATION = 800; 
   const positionLat = position.lat;
   const positionLng = position.lng;
 
   // Update HTML content
   useEffect(() => {
-    if (containerRef.current) containerRef.current.innerHTML = iconData.htmlContent;
+    if (containerRef.current) {
+      containerRef.current.innerHTML = iconData.htmlContent;
+      const rotating = containerRef.current.querySelector<HTMLElement>('.marker-rotation-container');
+      if (rotating) rotating.style.transform = `rotate(${bearingRef.current}deg)`;
+    }
   }, [iconData.htmlContent]);
 
   useEffect(() => {
@@ -64,6 +69,7 @@ export const CustomAdvancedMarker = ({ position, iconData, zIndex, onClick, anim
     if (!markerRef.current) return;
     const nextPosition = { lat: positionLat, lng: positionLng };
     if (!animate) {
+      if (rafRef.current) cancelAnimationFrame(rafRef.current);
       markerRef.current.position = nextPosition;
       currentPosRef.current = nextPosition;
       return;
@@ -93,7 +99,8 @@ export const CustomAdvancedMarker = ({ position, iconData, zIndex, onClick, anim
           const bearing = calculateBearing(from.lat, from.lng, targetPosRef.current.lat, targetPosRef.current.lng);
           const rotationContainer = containerRef.current?.querySelector('.marker-rotation-container') as HTMLElement | undefined;
           if (rotationContainer) {
-            rotationContainer.style.transform = `rotate(${bearing}deg)`;
+            bearingRef.current = nearestBearing(bearingRef.current, bearing);
+            rotationContainer.style.transform = `rotate(${bearingRef.current}deg)`;
           }
         }
       }
@@ -104,6 +111,7 @@ export const CustomAdvancedMarker = ({ position, iconData, zIndex, onClick, anim
     };
 
     rafRef.current = requestAnimationFrame(step);
+    return () => { if (rafRef.current) cancelAnimationFrame(rafRef.current); };
   }, [positionLat, positionLng, animate]);
 
   // Update Z-Index

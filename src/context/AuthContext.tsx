@@ -35,21 +35,29 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [rol, setRol] = useState<RolOperador | null>(null);
 
   useEffect(() => {
+    let generation = 0;
     const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
+      const currentGeneration = ++generation;
+      setLoading(true);
+      setIsOperator(false);
+      setRol(null);
       setUser(firebaseUser);
 
       if (firebaseUser) {
         try {
           const operatorDoc = await getDoc(doc(db, 'operadores_c3', firebaseUser.uid));
+          if (currentGeneration !== generation) return;
           if (operatorDoc.exists()) {
             const data = operatorDoc.data();
-            setIsOperator(true);
-            setRol((data.rol as RolOperador) ?? null);
+            const authorized = data.activo !== false && ['ADMIN', 'POLICIA', 'SALUD', 'BOMBEROS'].includes(data.rol);
+            setIsOperator(authorized);
+            setRol(authorized ? data.rol as RolOperador : null);
           } else {
             setIsOperator(false);
             setRol(null);
           }
         } catch {
+          if (currentGeneration !== generation) return;
           setIsOperator(false);
           setRol(null);
         }
@@ -60,7 +68,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
       setLoading(false);
     });
-    return unsubscribe;
+    return () => { generation++; unsubscribe(); };
   }, []);
 
   const login = async (email: string, password: string) => {

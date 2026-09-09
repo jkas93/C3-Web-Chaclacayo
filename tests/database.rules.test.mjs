@@ -68,11 +68,11 @@ describe('seguimiento privado del despacho', () => {
     await assertFails(set(ref(unitDb, 'tracking/despachos/em-1/etaMinutos'), 0));
   });
 
-  it('el vecino puede suscribirse antes de que backend cree el despacho', async () => {
+  it('el vecino puede suscribirse con la autorización inicial del backend, antes de tener ruta', async () => {
     const ownerDb = testEnv.authenticatedContext('vecino-1', { role: 'VECINO' }).database();
     const otherDb = testEnv.authenticatedContext('vecino-2', { role: 'VECINO' }).database();
     await testEnv.withSecurityRulesDisabled(async (context) => {
-      await set(ref(context.database(), 'tracking/despachos/em-1'), null);
+      await set(ref(context.database(), 'tracking/despachos/em-1'), { emergenciaId: 'em-1', vecinoId: 'vecino-1', estado: 'PENDIENTE' });
     });
     await assertSucceeds(get(ref(ownerDb, 'tracking/despachos/em-1')));
     await assertFails(get(ref(otherDb, 'tracking/despachos/em-1')));
@@ -102,6 +102,36 @@ describe('tracking de unidades', () => {
 });
 
 describe('tracking de emergencias', () => {
+  it('impide apropiarse de un tracking existente o inventar un ID para leer otro despacho', async () => {
+    const attackerDb = testEnv.authenticatedContext('vecino-2', { role: 'VECINO' }).database();
+    const spoof = { latitud: -11.99, longitud: -76.79, vecinoId: 'vecino-2', ultimaActualizacion: Date.now() };
+    await assertFails(set(ref(attackerDb, 'tracking/emergencias/em-1'), spoof));
+    await assertFails(set(ref(attackerDb, 'tracking/emergencias/em-inventada'), spoof));
+    await testEnv.withSecurityRulesDisabled(async context => {
+      await set(ref(context.database(), 'tracking/emergencias/em-1'), null);
+    });
+    await assertFails(set(ref(attackerDb, 'tracking/emergencias/em-1'), spoof));
+    await assertFails(get(ref(attackerDb, 'tracking/despachos/em-1')));
+  });
+
+  it('solo el propietario autorizado puede crear el primer punto de una emergencia', async () => {
+    await testEnv.withSecurityRulesDisabled(async context => {
+      await set(ref(context.database(), 'tracking/emergencias/em-1'), null);
+    });
+    const ownerDb = testEnv.authenticatedContext('vecino-1', { role: 'VECINO' }).database();
+    await assertSucceeds(set(ref(ownerDb, 'tracking/emergencias/em-1'), {
+      latitud: -11.99, longitud: -76.79, vecinoId: 'vecino-1', ultimaActualizacion: Date.now(),
+    }));
+  });
+
+  it('el cierre elimina acceso a la patrulla y detiene nuevas escrituras vecinales', async () => {
+    await testEnv.withSecurityRulesDisabled(async context => {
+      await set(ref(context.database(), 'tracking/despachos/em-1'), { estado: 'FINALIZADO', revisionEmergencia: Date.now() });
+    });
+    const ownerDb = testEnv.authenticatedContext('vecino-1', { role: 'VECINO' }).database();
+    await assertFails(get(ref(ownerDb, 'tracking/despachos/em-1')));
+    await assertFails(set(ref(ownerDb, 'tracking/emergencias/em-1/latitud'), -12));
+  });
   it('el vecino lee y actualiza solo un tracking asociado a su UID', async () => {
     const ownerDb = testEnv.authenticatedContext('vecino-1', { role: 'VECINO' }).database();
     const otherDb = testEnv.authenticatedContext('vecino-2', { role: 'VECINO' }).database();

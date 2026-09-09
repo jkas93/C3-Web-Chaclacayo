@@ -153,10 +153,10 @@ function calcularProgresoRuta(distanciaInicialMetros, distanciaActualMetros, pro
 
 function debeRecalcularRuta(trackingAnterior, origen, destino, nowMs = Date.now(), force = false) {
     if (force || !trackingAnterior) return true;
-    const ultima = Number(trackingAnterior.ultimaActualizacion || 0);
+    const ultima = Number(trackingAnterior.calculadoEnMs || trackingAnterior.ultimaActualizacion || 0);
     if (!Number.isFinite(ultima) || nowMs - ultima >= ROUTE_REFRESH_MIN_MS) return true;
     const movimientoUnidad = calculateDistance(
-        Number(trackingAnterior.patrullaLatitud), Number(trackingAnterior.patrullaLongitud),
+        Number(trackingAnterior.origenRutaLatitud ?? trackingAnterior.patrullaLatitud), Number(trackingAnterior.origenRutaLongitud ?? trackingAnterior.patrullaLongitud),
         origen.latitud, origen.longitud
     );
     const movimientoVecino = calculateDistance(
@@ -194,24 +194,48 @@ async function solicitarRutaGoogle(origen, destino) {
     return {
         distanciaMetros: Number(leg.distance?.value),
         duracionSegundos: Number(leg.duration_in_traffic?.value || leg.duration?.value),
-        polyline: String(polyline)
+        polyline: require('./route-geometry').detailedPolyline(leg, String(polyline))
     };
+}
+
+function contextoSeguimiento(actual, emergencia, emergenciaId, revision) {
+    if (Number(actual?.revisionEmergencia || 0) > revision) return;
+    if (!emergencia || ESTADOS_TERMINALES_RETENCION.includes(emergencia.estado)) {
+        // Sin coordenadas ni permisos: impide que una ejecución antigua reviva el seguimiento.
+        return { revisionEmergencia: revision, estado: 'FINALIZADO', ultimaActualizacion: Date.now() };
+    }
+    const patrullaId = String(emergencia.patrullaAsignadaId || '');
+    const conservar = actual?.patrullaId === patrullaId && actual?.vecinoId === emergencia.vecinoId;
+    return { ...(conservar ? actual : {}), emergenciaId, vecinoId: emergencia.vecinoId,
+        patrullaId, estado: emergencia.estado, tipo: emergencia.tipo, revisionEmergencia: revision };
+}
+
+// El propietario procede de Firestore, nunca de un nodo escrito por el cliente.
+async function prepararSeguimiento(emergenciaId) {
+    const snap = await db.collection('emergencias').doc(emergenciaId).get();
+    await admin.database().ref(`tracking/despachos/${emergenciaId}`).transaction(actual =>
+        contextoSeguimiento(actual, snap.exists ? snap.data() : null, emergenciaId,
+            snap.updateTime?.toMillis() || Date.now()));
 }
 
 async function actualizarRutaDespacho(emergenciaId, force = false) {
     const emergenciaRef = db.collection('emergencias').doc(emergenciaId);
     const despachoRef = admin.database().ref(`tracking/despachos/${emergenciaId}`);
     const emergenciaSnap = await emergenciaRef.get();
+    const revision = emergenciaSnap.updateTime?.toMillis() || Date.now();
+    await despachoRef.transaction(actual => contextoSeguimiento(actual,
+        emergenciaSnap.exists ? emergenciaSnap.data() : null, emergenciaId, revision));
     if (!emergenciaSnap.exists) {
-        await despachoRef.remove();
         return { actualizado: false, motivo: 'EMERGENCIA_INEXISTENTE' };
     }
 
     const emergencia = emergenciaSnap.data();
     const patrullaId = String(emergencia.patrullaAsignadaId || '');
-    if (!patrullaId || ESTADOS_TERMINALES_RETENCION.includes(emergencia.estado)) {
-        await despachoRef.remove();
+    if (ESTADOS_TERMINALES_RETENCION.includes(emergencia.estado)) {
         return { actualizado: false, motivo: 'SIN_DESPACHO_ACTIVO' };
+    }
+    if (!patrullaId) {
+        return { actualizado: false, motivo: 'SIN_UNIDAD' };
     }
 
     const [patrullaTrackingSnap, vecinoTrackingSnap, despachoSnap] = await Promise.all([
@@ -227,6 +251,29 @@ async function actualizarRutaDespacho(emergenciaId, force = false) {
         latitud: Number(patrullaTracking.latitud),
         longitud: Number(patrullaTracking.longitud)
     };
+    // Publicar GPS antes de consultar Directions: el coche no espera al ETA.
+    if (esCoordenadaValida(origen.latitud, origen.longitud)) {
+        const posicion = {
+            latitud: origen.latitud, longitud: origen.longitud,
+            rumbo: Number(patrullaTracking.rumbo || 0),
+            precision: Number(patrullaTracking.precision || 0),
+            timestamp: Math.min(Number(patrullaTracking.capturadaEnMs || patrullaTracking.ultimaActualizacion || 0),
+                Number(patrullaTracking.ultimaActualizacion || 0)),
+            patrullaId
+        };
+        await despachoRef.transaction(actual => {
+            // RTDB puede invocar primero con null aunque exista el nodo remoto.
+            // Devolver null fuerza la comparación/reintento; undefined abortaría el GPS.
+            if (!actual) return null;
+            if (actual?.revisionEmergencia !== revision || actual?.patrullaId !== patrullaId) return;
+            if (actual?.posicion?.patrullaId === patrullaId
+                && Number(actual.posicion.timestamp) > posicion.timestamp) return;
+            return { ...actual, emergenciaId, vecinoId: emergencia.vecinoId, patrullaId,
+                estado: emergencia.estado, tipo: emergencia.tipo, posicion,
+                patrullaLatitud: origen.latitud, patrullaLongitud: origen.longitud,
+                ubicacionPatrullaEnMs: posicion.timestamp };
+        });
+    }
     const trackingPerteneceAlVecino = vecinoTracking.vecinoId === emergencia.vecinoId;
     const destinoTrackingValido = trackingPerteneceAlVecino
         && esCoordenadaValida(Number(vecinoTracking.latitud), Number(vecinoTracking.longitud));
@@ -284,6 +331,8 @@ async function actualizarRutaDespacho(emergenciaId, force = false) {
         estado: emergencia.estado,
         patrullaLatitud: origen.latitud,
         patrullaLongitud: origen.longitud,
+        origenRutaLatitud: origen.latitud,
+        origenRutaLongitud: origen.longitud,
         destinoLatitud: destino.latitud,
         destinoLongitud: destino.longitud,
         distanciaMetros: distanciaActual,
@@ -304,15 +353,25 @@ async function actualizarRutaDespacho(emergenciaId, force = false) {
     };
 
     await despachoRef.transaction((actual) => {
-        if (Number(actual?.calculadoEnMs || 0) > now) return;
-        return payload;
+        if (!actual) return null;
+        if (actual?.revisionEmergencia !== revision || actual?.patrullaId !== patrullaId
+            || Number(actual?.calculadoEnMs || 0) > now) return;
+        // Una respuesta lenta de Directions no puede retroceder el GPS recibido.
+        const posicion = actual?.posicion?.patrullaId === patrullaId ? actual.posicion : null;
+        return { ...payload, revisionEmergencia: revision, ...(posicion ? {
+            posicion, patrullaLatitud: posicion.latitud, patrullaLongitud: posicion.longitud,
+            ubicacionPatrullaEnMs: posicion.timestamp
+        } : {}) };
     });
-    await emergenciaRef.update({
-        etaMinutos,
-        distanciaMetros: distanciaActual,
-        progresoRutaPct: progresoPct,
-        rutaDisponible: payload.rutaDisponible,
-        rutaActualizadaEnMs: now
+    await db.runTransaction(async transaction => {
+        const latest = await transaction.get(emergenciaRef);
+        if (!latest.exists || latest.data().patrullaAsignadaId !== patrullaId
+            || latest.data().estado !== emergencia.estado
+            || Number(latest.data().rutaActualizadaEnMs || 0) > now) return;
+        transaction.update(emergenciaRef, {
+            etaMinutos, distanciaMetros: distanciaActual, progresoRutaPct: progresoPct,
+            rutaDisponible: payload.rutaDisponible, rutaActualizadaEnMs: now
+        });
     });
     return { actualizado: true, rutaDisponible: payload.rutaDisponible };
 }
@@ -704,6 +763,7 @@ async function intentarAsignarUnidad(emergenciaId, emergencia) {
 exports.asignarUnidadCercana = onDocumentCreated('emergencias/{emergenciaId}', async (event) => {
     const emergenciaId = event.params.emergenciaId;
     const emergencia = event.data.data();
+    await prepararSeguimiento(emergenciaId);
     const vecino = await findUsuarioForEmergencia(emergencia);
     if (vecino) {
         emergencia.vecinoNombre = vecino.nombre || '';
@@ -845,7 +905,7 @@ exports.sincronizarRutaDespachoPorEmergencia = onDocumentWritten({
 }, async (event) => {
     const emergenciaId = event.params.emergenciaId;
     if (!event.data.after.exists) {
-        await admin.database().ref(`tracking/despachos/${emergenciaId}`).remove();
+        await prepararSeguimiento(emergenciaId);
         return null;
     }
     const before = event.data.before.exists ? event.data.before.data() : {};
@@ -1487,8 +1547,7 @@ exports.confirmarLlegadaUnidad = onCall({ enforceAppCheck: true }, async (reques
     let yaConfirmada = false;
 
     await db.runTransaction(async (transaction) => {
-        const unidadSnap = await transaction.get(unidadRef);
-        const emergenciaSnap = await transaction.get(emergenciaRef);
+        const [unidadSnap, emergenciaSnap] = await transaction.getAll(unidadRef, emergenciaRef);
         const clasificacion = clasificarConfirmacionLlegada(
             emergenciaSnap.exists ? emergenciaSnap.data() : null,
             unidadUid,
@@ -1860,6 +1919,7 @@ exports.crearEmergenciaVecino = onCall({ enforceAppCheck: true }, async (request
         transaction.set(emergenciaRef, datosEmergencia);
     });
 
+    await prepararSeguimiento(emergenciaId);
     return { success: true, id: emergenciaId, idempotente };
 });
 
@@ -2165,4 +2225,7 @@ if (process.env.NODE_ENV === 'test') {
     exports.verificarPinHash = verificarPinHash;
     exports.calcularProgresoRuta = calcularProgresoRuta;
     exports.debeRecalcularRuta = debeRecalcularRuta;
+    exports.contextoSeguimiento = contextoSeguimiento;
+    exports.actualizarRutaDespacho = actualizarRutaDespacho;
+    exports.prepararSeguimiento = prepararSeguimiento;
 }

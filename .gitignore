@@ -34,3 +34,11 @@ storage-debug.log
 firebase-debug.log
 functions/.migration-reports/
 .vercel/
+
+# Android permanece local; no incluir entregas, firmas ni utilidades locales.
+*.apk
+*.aab
+*.jks
+*.keystore
+scripts/clean-c3-artifacts.ps1
+scripts/sign-c3-current.ps1

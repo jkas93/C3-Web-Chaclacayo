@@ -82,7 +82,7 @@ export const ProtectedRoute = ({ children, allowedRoles }: ProtectedRouteProps) 
     );
   }
 
-  if (allowedRoles && rol && !allowedRoles.includes(rol)) {
+  if (allowedRoles && (!rol || !allowedRoles.includes(rol))) {
     return (
       <div
         role="alert"
