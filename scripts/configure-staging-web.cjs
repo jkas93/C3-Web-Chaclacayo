@@ -8,7 +8,9 @@ if (project.projectId !== 'prj_s0FZagDoIebxBHLlMndUrSndmgPD'
     || env.VITE_FIREBASE_PROJECT_ID !== 'c3-chaclacayo') throw new Error('Destino de staging incorrecto');
 const names = ['VITE_FIREBASE_API_KEY','VITE_FIREBASE_AUTH_DOMAIN','VITE_FIREBASE_PROJECT_ID',
   'VITE_FIREBASE_STORAGE_BUCKET','VITE_FIREBASE_MESSAGING_SENDER_ID','VITE_FIREBASE_APP_ID',
-  'VITE_GOOGLE_MAPS_API_KEY','VITE_DEV_MODE'];
+  'VITE_DEV_MODE'];
+// Maps tiene clave web independiente. No copiar la clave Android del .env local.
+// Para restaurar la clave web validada utilizar restore-web-maps.cjs.
 const cli = path.join(process.env.APPDATA, 'npm/node_modules/vercel/dist/index.js');
 for (const name of names) {
   if (!env[name]?.trim()) throw new Error(`Variable local ausente: ${name}`);
