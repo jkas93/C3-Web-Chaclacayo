@@ -9,7 +9,8 @@
 ├── packages/
 │   └── c3-contracts/    # Fuente única de enums, rutas Firebase y paleta operativa
 ├── backend/
-│   ├── firebase/        # firebase.json, .firebaserc, firestore.rules, database.rules.json, storage.rules, indexes
+│   ├── firebase/        # firestore.rules, database.rules.json, storage.rules e índices
+│   ├── firebase.json    # Configuración Firebase unificada (reglas + functions + emulators) y .firebaserc
 │   ├── functions/       # Cloud Functions v2 modularizadas en src/{config,domain,services,triggers,callables,scheduled}
 │   └── tests/           # Suites de reglas e integración contra Firebase Emulator Suite
 ├── ops/

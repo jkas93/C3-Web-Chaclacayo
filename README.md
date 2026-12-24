@@ -51,10 +51,10 @@ cd apps/android
 ## Despliegue
 
 - **Web (Vercel):** `vercel.json` compila con `npm run build` y publica `apps/web-c3/dist` con cabeceras CSP, `X-Frame-Options`, `Permissions-Policy` y `X-Robots-Tag`.
-- **Firebase:** desplegar reglas, índices y Functions apuntando a `backend/firebase/firebase.json`:
+- **Firebase:** desplegar reglas, índices y Functions apuntando a `backend/firebase.json`:
 
 ```powershell
-npx firebase deploy --config backend/firebase/firebase.json
+npx firebase deploy --config backend/firebase.json
 ```
 
 Nunca subir `.env`, `serviceAccountKey.json`, `google-services.json`, keystores ni reportes de migración al repositorio.
