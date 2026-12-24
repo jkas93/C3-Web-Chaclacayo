@@ -1,5 +1,10 @@
 import { initializeApp } from "firebase/app";
-import { initializeAppCheck, ReCaptchaV3Provider, type AppCheck } from "firebase/app-check";
+import {
+  initializeAppCheck,
+  ReCaptchaEnterpriseProvider,
+  ReCaptchaV3Provider,
+  type AppCheck,
+} from "firebase/app-check";
 import { getFirestore } from "firebase/firestore";
 import { getAuth } from "firebase/auth";
 import { getFunctions } from "firebase/functions";
@@ -21,6 +26,7 @@ const app = initializeApp(firebaseConfig);
 
 let appCheckInstance: AppCheck | null = null;
 const appCheckSiteKey = (import.meta.env.VITE_FIREBASE_APP_CHECK_SITE_KEY as string | undefined)?.trim();
+const appCheckProviderKind = (import.meta.env.VITE_FIREBASE_APP_CHECK_PROVIDER as string | undefined)?.trim()?.toLowerCase();
 
 if (typeof window !== 'undefined' && appCheckSiteKey) {
   const debugToken = (import.meta.env.VITE_FIREBASE_APP_CHECK_DEBUG_TOKEN as string | undefined)?.trim();
@@ -28,8 +34,11 @@ if (typeof window !== 'undefined' && appCheckSiteKey) {
     (self as unknown as { FIREBASE_APPCHECK_DEBUG_TOKEN?: string | boolean }).FIREBASE_APPCHECK_DEBUG_TOKEN =
       debugToken === 'true' ? true : debugToken;
   }
+  const provider = appCheckProviderKind === 'v3'
+    ? new ReCaptchaV3Provider(appCheckSiteKey)
+    : new ReCaptchaEnterpriseProvider(appCheckSiteKey);
   appCheckInstance = initializeAppCheck(app, {
-    provider: new ReCaptchaV3Provider(appCheckSiteKey),
+    provider,
     isTokenAutoRefreshEnabled: true,
   });
 }
