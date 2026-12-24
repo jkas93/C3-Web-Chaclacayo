@@ -1,0 +1,22 @@
+{
+  "firestore": {
+    "emergencias": "emergencias",
+    "patrulleros": "patrulleros",
+    "usuarios": "usuarios",
+    "operadoresC3": "operadores_c3",
+    "enlacesPublicos": "enlaces_publicos",
+    "cuadrantes": "cuadrantes",
+    "auditoria": "auditoria",
+    "alertasOperativas": "alertas_operativas"
+  },
+  "rtdb": {
+    "trackingPatrulleros": "tracking/patrulleros",
+    "trackingEmergencias": "tracking/emergencias",
+    "trackingDespachos": "tracking/despachos"
+  },
+  "storage": {
+    "patrullerosFotos": "patrulleros_fotos",
+    "vecinosFotos": "vecinos_fotos",
+    "emergenciasAudio": "emergencias_audio"
+  }
+}

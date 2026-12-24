@@ -1,4 +1,4 @@
-name: Validar Web-C3
+name: Validar Ecosistema Web & Backend C3
 
 on:
   push:
@@ -15,9 +15,9 @@ concurrency:
 
 jobs:
   validate:
-    name: Lint, build, backend y reglas
+    name: Contratos, Web, Cloud Functions y Firebase Emulators
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     env:
       VITE_FIREBASE_API_KEY: ci-placeholder
       VITE_FIREBASE_AUTH_DOMAIN: c3-ci.firebaseapp.com
@@ -39,7 +39,7 @@ jobs:
           cache: npm
           cache-dependency-path: |
             package-lock.json
-            functions/package-lock.json
+            backend/functions/package-lock.json
 
       - name: Configurar Java 21 para Firebase Emulator Suite
         uses: actions/setup-java@v4
@@ -47,25 +47,31 @@ jobs:
           distribution: temurin
           java-version: "21"
 
-      - name: Instalar dependencias web
+      - name: Instalar dependencias del monorepo
         run: npm ci
 
-      - name: Validar frontend
+      - name: Validar contratos compartidos y frontend
         run: |
+          npm run test:contracts
           npm run lint
           npm run test:web
           npm run build
           npm audit --omit=dev
 
-      - name: Instalar dependencias de Functions
-        working-directory: functions
+      - name: Instalar dependencias de Cloud Functions
+        working-directory: backend/functions
         run: npm ci
 
-      - name: Validar Functions
-        working-directory: functions
+      - name: Validar Cloud Functions
+        working-directory: backend/functions
         run: |
           npm test -- --runInBand
           npm audit --omit=dev
 
-      - name: Validar reglas Firebase
-        run: npm run test:rules
+      - name: Validar reglas de seguridad e integración Firebase Emulators
+        run: |
+          npm run test:rules
+          npm run test:tracking
+          npm run test:retention
+          npm run test:sla
+          npm run test:dispatch

@@ -1,76 +1,60 @@
-# Web-C3 Chaclacayo
+# Ecosistema C3 Chaclacayo
 
-Centro de Comando y Control para administrar emergencias de Policía, Salud y
-Bomberos. La aplicación web usa React, TypeScript, Vite y Firebase.
+Monorepo integral del Centro de Comando y Control de la Municipalidad de Chaclacayo:
+
+- `apps/web-c3/` — Consola web React 19 + TypeScript strict + Vite 8.
+- `apps/android/` — Multiproject Gradle unificado con `:core-c3`, `:patrullaje-app` y `:vecino-app` (incluye Play Integrity App Check en `release`).
+- `packages/c3-contracts/` — Contratos compartidos de enums, rutas RTDB/Firestore/Storage y paleta de marca.
+- `backend/firebase/` y `backend/functions/` — Reglas endurecidas de Firestore/RTDB/Storage, índices y Cloud Functions v2 modularizadas.
+- `backend/tests/` — Pruebas de reglas e integración en Firebase Emulator Suite.
+- `ops/` — Scripts operativos y diagnósticos con Application Default Credentials (sin credenciales hardcodeadas).
+- `docs/architecture/ECOSYSTEM_OVERVIEW.md` — Arquitectura e intercomunicación del ecosistema.
 
 ## Requisitos
 
-- Node.js 22.x
-- npm
-- Java 21 para ejecutar Firebase Emulator Suite
-- Un proyecto Firebase configurado
-- Una clave de Google Maps restringida por dominio
+- Node.js 22.x y npm
+- Java 21 (Firebase Emulator Suite y Android Gradle)
+- Android SDK 35 (compilación/lint local de apps móviles)
 
-## Desarrollo local
+## Desarrollo y validación local
 
-1. Copiar `.env.example` como `.env`.
-2. Completar las variables sin versionar el archivo.
-3. Instalar y validar:
+1. Copiar `.env.example` como `.env` en la raíz del repositorio y completar las variables requeridas (incluyendo `VITE_FIREBASE_APP_CHECK_SITE_KEY` cuando se active ReCAPTCHA v3 en Web).
+2. Instalar y ejecutar las suites desde la raíz:
 
 ```powershell
 npm ci
+npm run test:contracts
 npm run lint
+npm run test:web
 npm run build
-npm run preview
+npm run test:functions
+npm run test:rules
+npm run test:tracking
+npm run test:retention
+npm run test:sla
+npm run test:dispatch
 ```
 
-Las pruebas de reglas utilizan emuladores locales y requieren Java 21 con acceso
-a puertos loopback. Las aplicaciones Android se validan por separado desde sus
-respectivos proyectos y no forman parte de este repositorio.
+Para desarrollo web en vivo:
 
-## Validación automática
-
-Cada push o pull request hacia `main` ejecuta en GitHub Actions:
-
-- lint y build de React/Vite con Node.js 22;
-- pruebas unitarias de Cloud Functions;
-- pruebas de reglas Firestore, Realtime Database y Storage con Java 21;
-- `npm audit --omit=dev` para frontend y Functions.
-
-El workflow usa valores sintéticos únicamente para comprobar la compilación. No
-incluye credenciales Firebase, llaves de servicio ni datos personales.
-
-## Despliegue mediante GitHub y Vercel
-
-El repositorio incluye `vercel.json` con el build de Vite, salida `dist`, rutas
-SPA y cabeceras básicas de seguridad. En Vercel deben existir, para Production y
-Preview, estas variables:
-
-```text
-VITE_FIREBASE_API_KEY
-VITE_FIREBASE_AUTH_DOMAIN
-VITE_FIREBASE_PROJECT_ID
-VITE_FIREBASE_STORAGE_BUCKET
-VITE_FIREBASE_MESSAGING_SENDER_ID
-VITE_FIREBASE_APP_ID
-VITE_GOOGLE_MAPS_API_KEY
-VITE_DEV_MODE=false
+```powershell
+npm run dev
 ```
 
-El build se detiene si falta una variable obligatoria. Después del primer
-despliegue, el dominio asignado por Vercel debe agregarse a los dominios
-autorizados de Firebase Authentication y a las restricciones HTTP de la clave de
-Google Maps.
+Para Android (`apps/android/`):
 
-`c3-chaclacayo` es el entorno de desarrollo/staging. Un push a `main` publica el
-frontend mediante Vercel, pero no despliega Functions ni reglas Firebase.
+```powershell
+cd apps/android
+.\gradlew.bat :core-c3:testDebugUnitTest :patrullaje-app:testDebugUnitTest :vecino-app:testDebugUnitTest :patrullaje-app:lintDebug :vecino-app:lintDebug
+```
 
-No deben subirse `.env`, llaves de servicio, reportes de migración, logs,
-keystores ni datos personales. Las variables `VITE_*` forman parte del bundle del
-navegador; no deben contener credenciales administrativas.
+## Despliegue
 
-## Firebase backend
+- **Web (Vercel):** `vercel.json` compila con `npm run build` y publica `apps/web-c3/dist` con cabeceras CSP, `X-Frame-Options`, `Permissions-Policy` y `X-Robots-Tag`.
+- **Firebase:** desplegar reglas, índices y Functions apuntando a `backend/firebase/firebase.json`:
 
-El directorio `functions/`, las reglas y los índices se despliegan mediante
-Firebase CLI en una ventana controlada. Vercel publica únicamente el frontend y
-no reemplaza el despliegue del backend Firebase.
+```powershell
+npx firebase deploy --config backend/firebase/firebase.json
+```
+
+Nunca subir `.env`, `serviceAccountKey.json`, `google-services.json`, keystores ni reportes de migración al repositorio.

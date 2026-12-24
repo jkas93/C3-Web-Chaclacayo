@@ -1,0 +1,34 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "tracking": {
+      "patrulleros": {
+        ".indexOn": ["ultimaActualizacion"],
+        ".read": "auth != null && (auth.token.role == 'ADMIN' || auth.token.role == 'POLICIA' || auth.token.role == 'SALUD' || auth.token.role == 'BOMBEROS')",
+        "$uid": {
+          ".read": "auth != null && auth.uid == $uid",
+          ".write": "auth != null && auth.uid == $uid && auth.token.role == 'PATRULLERO'",
+          ".validate": "newData.hasChildren(['latitud', 'longitud', 'ultimaActualizacion']) && newData.child('latitud').isNumber() && newData.child('latitud').val() >= -90 && newData.child('latitud').val() <= 90 && newData.child('longitud').isNumber() && newData.child('longitud').val() >= -180 && newData.child('longitud').val() <= 180 && !(newData.child('latitud').val() == 0 && newData.child('longitud').val() == 0) && newData.child('ultimaActualizacion').isNumber() && newData.child('ultimaActualizacion').val() <= now + 300000 && (!newData.child('precision').exists() || (newData.child('precision').isNumber() && newData.child('precision').val() >= 0 && newData.child('precision').val() <= 200)) && (!newData.child('capturadaEnMs').exists() || (newData.child('capturadaEnMs').isNumber() && newData.child('capturadaEnMs').val() <= now + 300000)) && (!newData.child('rumbo').exists() || (newData.child('rumbo').isNumber() && newData.child('rumbo').val() >= 0 && newData.child('rumbo').val() <= 360))"
+        }
+      },
+      "emergencias": {
+        ".indexOn": ["ultimaActualizacion"],
+        ".read": "auth != null && auth.token.role == 'ADMIN'",
+        "$emergenciaId": {
+          ".read": "auth != null && (data.child('vecinoId').val() == auth.uid || (root.child('tracking/despachos').child($emergenciaId).child('tipo').exists() && auth.token.role == root.child('tracking/despachos').child($emergenciaId).child('tipo').val()))",
+          ".write": "auth != null && auth.token.role == 'VECINO' && root.child('tracking/despachos').child($emergenciaId).child('vecinoId').val() == auth.uid && (!data.exists() || data.child('vecinoId').val() == auth.uid) && newData.child('vecinoId').val() == auth.uid",
+          ".validate": "newData.hasChildren(['latitud', 'longitud', 'vecinoId', 'ultimaActualizacion']) && newData.child('latitud').isNumber() && newData.child('latitud').val() >= -90 && newData.child('latitud').val() <= 90 && newData.child('longitud').isNumber() && newData.child('longitud').val() >= -180 && newData.child('longitud').val() <= 180 && !(newData.child('latitud').val() == 0 && newData.child('longitud').val() == 0) && newData.child('vecinoId').isString() && newData.child('ultimaActualizacion').isNumber() && newData.child('ultimaActualizacion').val() <= now + 300000 && (!newData.child('precision').exists() || (newData.child('precision').isNumber() && newData.child('precision').val() >= 0 && newData.child('precision').val() <= 200)) && (!newData.child('capturadaEnMs').exists() || (newData.child('capturadaEnMs').isNumber() && newData.child('capturadaEnMs').val() <= now + 300000))"
+        }
+      },
+      "despachos": {
+        ".indexOn": ["ultimaActualizacion"],
+        ".read": "auth != null && auth.token.role == 'ADMIN'",
+        "$emergenciaId": {
+          ".read": "auth != null && (data.child('vecinoId').val() == auth.uid || data.child('patrullaId').val() == auth.uid || auth.token.role == 'ADMIN' || (data.child('tipo').exists() && auth.token.role == data.child('tipo').val()))",
+          ".write": false
+        }
+      }
+    }
+  }
+}

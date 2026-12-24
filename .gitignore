@@ -32,22 +32,23 @@ firestore-debug.log
 database-debug.log
 storage-debug.log
 firebase-debug.log
-functions/.migration-reports/
+backend/functions/.migration-reports/
 .vercel/
 
-# Android (apps en android/) - excluir compilados, credenciales y firmas locales
-android/**/.gradle/
-android/**/.gradle-codex/
-android/**/.kotlin/
-android/**/build/
-android/**/app/release/
-android/**/local.properties
-android/**/google-services.json
-android/**/llave*
+# Android (apps en apps/android/) - excluir compilados, credenciales y firmas locales
+apps/android/**/.gradle/
+apps/android/**/.gradle-codex/
+apps/android/**/.kotlin/
+apps/android/**/build/
+apps/android/**/app/release/
+apps/android/**/local.properties
+apps/android/**/google-services.json
+apps/android/**/llave*
 *.apk
 *.aab
 *.jks
 *.keystore
 *.pfx
-scripts/clean-c3-artifacts.ps1
-scripts/sign-c3-current.ps1
+ops/**/serviceAccountKey.json
+ops/**/clean-c3-artifacts.ps1
+ops/**/sign-c3-current.ps1

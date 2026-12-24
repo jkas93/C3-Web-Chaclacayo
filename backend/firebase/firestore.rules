@@ -1,0 +1,153 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function operatorExists() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/operadores_c3/$(request.auth.uid));
+    }
+
+    function operatorData() {
+      return get(/databases/$(database)/documents/operadores_c3/$(request.auth.uid)).data;
+    }
+
+    function isActiveOperator() {
+      return operatorExists() && operatorData().activo != false;
+    }
+
+    function isAdmin() {
+      return isActiveOperator() && operatorData().rol == 'ADMIN';
+    }
+
+    function operatesService(tipo) {
+      return isActiveOperator()
+        && (operatorData().rol == 'ADMIN' || operatorData().rol == tipo);
+    }
+
+    function isEmergencyOwner(data) {
+      return signedIn() && data.vecinoId == request.auth.uid;
+    }
+
+    function isAssignedResponder(data) {
+      return signedIn() && data.patrullaAsignadaId == request.auth.uid;
+    }
+
+    function isValidHttpsOrEmpty(val, maxLen) {
+      return val is string && val.size() <= maxLen && (val == '' || val.matches('^https://.*'));
+    }
+
+    function isValidLat(val) {
+      return val is number && val >= -90 && val <= 90 && val != 0;
+    }
+
+    function isValidLng(val) {
+      return val is number && val >= -180 && val <= 180 && val != 0;
+    }
+
+    function validEmergencyOwnerUpdate() {
+      let d = request.resource.data;
+      let prev = resource.data;
+      let keys = d.diff(prev).affectedKeys();
+      return keys.hasOnly([
+          'audioUrl', 'evidenciasAudioUrls', 'evidenciasAudioUrlsCsv',
+          'latitudActual', 'longitudActual', 'ultimaActualizacionMs'
+        ])
+        && (!keys.hasAny(['audioUrl']) || d.audioUrl == null || isValidHttpsOrEmpty(d.audioUrl, 2048))
+        && (!keys.hasAny(['evidenciasAudioUrlsCsv']) || isValidHttpsOrEmpty(d.evidenciasAudioUrlsCsv, 8192))
+        && (!keys.hasAny(['evidenciasAudioUrls']) || (d.evidenciasAudioUrls is list && d.evidenciasAudioUrls.size() <= 10))
+        && (!keys.hasAny(['latitudActual']) || isValidLat(d.latitudActual))
+        && (!keys.hasAny(['longitudActual']) || isValidLng(d.longitudActual))
+        && (!keys.hasAny(['ultimaActualizacionMs']) || d.ultimaActualizacionMs is int);
+    }
+
+    function validPatrulleroSelfUpdate() {
+      let d = request.resource.data;
+      let keys = d.diff(resource.data).affectedKeys();
+      return keys.hasOnly([
+          'tokenFCM', 'fotoUrl', 'ultimaActualizacion',
+          'frenadasBruscasTotales', 'velocidadMaximaRegistrada'
+        ])
+        && (!keys.hasAny(['tokenFCM']) || (d.tokenFCM is string && d.tokenFCM.size() <= 512))
+        && (!keys.hasAny(['fotoUrl']) || isValidHttpsOrEmpty(d.fotoUrl, 2048))
+        && (!keys.hasAny(['ultimaActualizacion']) || d.ultimaActualizacion is int)
+        && (!keys.hasAny(['frenadasBruscasTotales']) || (d.frenadasBruscasTotales is int && d.frenadasBruscasTotales >= 0))
+        && (!keys.hasAny(['velocidadMaximaRegistrada']) || (d.velocidadMaximaRegistrada is number && d.velocidadMaximaRegistrada >= 0 && d.velocidadMaximaRegistrada <= 300));
+    }
+
+    function validUsuarioSelfUpdate() {
+      let d = request.resource.data;
+      let keys = d.diff(resource.data).affectedKeys();
+      return keys.hasOnly(['tokenFCM', 'fotoUrl'])
+        && (!keys.hasAny(['tokenFCM']) || (d.tokenFCM is string && d.tokenFCM.size() <= 512))
+        && (!keys.hasAny(['fotoUrl']) || isValidHttpsOrEmpty(d.fotoUrl, 2048));
+    }
+
+    match /emergencias/{emergenciaId} {
+      allow read: if isEmergencyOwner(resource.data)
+                  || isAssignedResponder(resource.data)
+                  || operatesService(resource.data.tipo);
+
+      // Crear SOS requiere sesión, App Check y dispositivo vinculado; toda la
+      // validación se realiza en crearEmergenciaVecino mediante Admin SDK.
+      allow create: if false;
+
+      // El vecino solo adjunta evidencia o ubicación validada.
+      allow update: if isEmergencyOwner(resource.data)
+                    && request.resource.data.vecinoId == resource.data.vecinoId
+                    && validEmergencyOwnerUpdate();
+
+      allow delete: if false;
+    }
+
+    match /patrulleros/{uid} {
+      allow read: if (signedIn() && request.auth.uid == uid)
+                  || operatesService(resource.data.tipoServicio);
+      allow create, delete: if false;
+      allow update: if signedIn()
+                    && request.auth.uid == uid
+                    && validPatrulleroSelfUpdate();
+    }
+
+    match /usuarios/{dni} {
+      allow read: if (signedIn() && resource.data.uid == request.auth.uid) || isAdmin();
+      allow create, delete: if false;
+      allow update: if signedIn()
+                    && resource.data.uid == request.auth.uid
+                    && request.resource.data.uid == resource.data.uid
+                    && validUsuarioSelfUpdate();
+    }
+
+    match /operadores_c3/{uid} {
+      allow read: if (signedIn() && request.auth.uid == uid) || isAdmin();
+      allow write: if false;
+    }
+
+    match /enlaces_publicos/{tokenId} {
+      allow read: if isAdmin();
+      allow create, update, delete: if false;
+    }
+
+    match /cuadrantes/{cuadranteId} {
+      allow read: if isActiveOperator();
+      allow create, update, delete: if false;
+    }
+
+    match /auditoria/{logId} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
+    match /alertas_operativas/{alertaId} {
+      allow read: if operatesService(resource.data.tipo);
+      allow write: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

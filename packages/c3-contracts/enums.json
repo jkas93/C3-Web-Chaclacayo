@@ -1,0 +1,53 @@
+{
+  "tiposServicio": ["POLICIA", "SALUD", "BOMBEROS"],
+  "rolesOperador": ["ADMIN", "POLICIA", "SALUD", "BOMBEROS"],
+  "rolesClaim": ["ADMIN", "POLICIA", "SALUD", "BOMBEROS", "PATRULLERO", "VECINO"],
+  "estadosEmergencia": [
+    "PENDIENTE",
+    "PENDIENTE_SIN_UNIDAD",
+    "DESPACHADA",
+    "EN_SITIO",
+    "RESUELTA",
+    "COACCION",
+    "CANCELADA",
+    "ESCALADA"
+  ],
+  "estadosEmergenciaActivos": [
+    "PENDIENTE",
+    "PENDIENTE_SIN_UNIDAD",
+    "DESPACHADA",
+    "EN_SITIO",
+    "COACCION",
+    "ESCALADA"
+  ],
+  "estadosEmergenciaSinUnidad": ["PENDIENTE", "PENDIENTE_SIN_UNIDAD", "COACCION"],
+  "estadosEmergenciaTerminales": ["RESUELTA", "CANCELADA"],
+  "estadosPatrullero": ["DISPONIBLE", "EN_SERVICIO", "FUERA_DE_SERVICIO"],
+  "turnos": ["DIA", "NOCHE"],
+  "prioridades": ["P1", "P2", "P3"],
+  "codigosSla": {
+    "P1_SIN_RESPUESTA": { "severidad": "CRITICA", "umbralMs": 120000 },
+    "COLA_SIN_UNIDAD": { "severidad": "ALTA", "umbralMs": 600000 },
+    "LLEGADA_DEMORADA": { "severidad": "ALTA", "umbralMs": 1200000 },
+    "ATENCION_PROLONGADA": { "severidad": "MEDIA", "umbralMs": 7200000 }
+  },
+  "accionesOperador": [
+    "ASIGNAR",
+    "ACTUALIZAR_ETA",
+    "MARCAR_EN_SITIO",
+    "RESOLVER",
+    "CANCELAR",
+    "FALSA_ALARMA",
+    "ESCALAR"
+  ],
+  "estadosNotificacionDespacho": ["PENDIENTE_ENVIO", "ENVIADA_A_FCM", "ERROR_ENVIO"],
+  "estimadoPor": ["LLEGADA_CONFIRMADA", "GOOGLE_DIRECTIONS", "LINEA_RECTA"],
+  "criteriosAsignacion": ["DISTANCIA_DIRECTA_GPS_RTDB"],
+  "motivosPendiente": [
+    "UBICACION_NO_DISPONIBLE",
+    "SIN_UNIDADES_DISPONIBLES",
+    "SIN_UNIDADES_CON_GPS_RECIENTE_Y_NOTIFICACIONES",
+    "SIN_CANDIDATAS_VALIDAS_AL_CONFIRMAR",
+    "UNIDAD_FUERA_DE_SERVICIO"
+  ]
+}

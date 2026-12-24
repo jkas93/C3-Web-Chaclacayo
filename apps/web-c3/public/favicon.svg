@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="c3-shield" x1="8" y1="6" x2="56" y2="58" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#173a67" />
+      <stop offset="100%" stop-color="#081a35" />
+    </linearGradient>
+  </defs>
+  <path d="M32 4L56 13V30C56 44.5 45.8 55.6 32 60C18.2 55.6 8 44.5 8 30V13L32 4Z" fill="url(#c3-shield)" stroke="#18c7e8" stroke-width="3" />
+  <circle cx="32" cy="30" r="10" stroke="#18c7e8" stroke-width="3" />
+  <circle cx="32" cy="30" r="4" fill="#18c7e8" />
+</svg>

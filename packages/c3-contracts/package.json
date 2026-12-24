@@ -1,0 +1,11 @@
+{
+  "name": "@c3/contracts",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Single source of truth for C3 Chaclacayo enums, paths, schemas, and palette",
+  "exports": {
+    "./enums.json": "./enums.json",
+    "./paths.json": "./paths.json",
+    "./palette.json": "./palette.json"
+  }
+}

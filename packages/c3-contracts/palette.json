@@ -1,0 +1,26 @@
+{
+  "servicios": {
+    "POLICIA": {
+      "label": "Policía",
+      "emoji": "🚔",
+      "color": "#1b5daa",
+      "bgColor": "#e6f0fb"
+    },
+    "SALUD": {
+      "label": "Salud",
+      "emoji": "🚑",
+      "color": "#0f8b8d",
+      "bgColor": "#e6f7f7"
+    },
+    "BOMBEROS": {
+      "label": "Bomberos",
+      "emoji": "🚒",
+      "color": "#e56a1c",
+      "bgColor": "#fff1e8"
+    }
+  },
+  "coaccion": {
+    "color": "#7a3db8",
+    "bgColor": "#f4ecfc"
+  }
+}
