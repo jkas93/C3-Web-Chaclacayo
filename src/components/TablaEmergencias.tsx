@@ -397,6 +397,16 @@ export const TablaEmergencias = () => {
 
                 <td>
                   <C3StatusBadge label={e.estado} color={getEstadoColor(e.estado)} />
+                  {e.estado === 'DESPACHADA' && e.notificacionDespacho && (
+                    <small role={e.notificacionDespacho === 'ERROR_ENVIO' ? 'alert' : undefined}
+                      style={{ display: 'block', color: e.notificacionDespacho === 'ERROR_ENVIO' ? '#b91c1c' : '#475569', marginTop: 4 }}>
+                      {e.notificacionDespacho === 'ERROR_ENVIO'
+                        ? 'No se pudo notificar. Central: contactar a la unidad.'
+                        : e.notificacionDespacho === 'PENDIENTE_ENVIO'
+                          ? 'Notificación pendiente; recepción no confirmada.'
+                          : 'Enviada a FCM; recepción no confirmada.'}
+                    </small>
+                  )}
                 </td>
 
                 <td style={{ fontSize: '0.85rem', fontWeight: 500 }}>{vecinoDisplay}</td>

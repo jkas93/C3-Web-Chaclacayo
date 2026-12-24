@@ -5,6 +5,7 @@ const { onSchedule } = require("firebase-functions/v2/scheduler");
 const { defineSecret } = require("firebase-functions/params");
 const admin = require("firebase-admin");
 const crypto = require("crypto");
+const { usableDispatchPosition } = require('./dispatch-location');
 
 admin.initializeApp();
 const db = admin.firestore();
@@ -618,9 +619,7 @@ async function asignarUnidadCercanaLegacy(event) {
 // =============================================================================
 async function marcarSinUnidad(emergenciaId, tipoServicio, esCoaccion, motivo) {
     const emergenciaRef = db.collection('emergencias').doc(emergenciaId);
-    let actualizado = false;
-
-    await db.runTransaction(async (transaction) => {
+    const actualizado = await db.runTransaction(async (transaction) => {
         const snap = await transaction.get(emergenciaRef);
         if (!snap.exists) return;
         const emergencia = snap.data();
@@ -629,15 +628,17 @@ async function marcarSinUnidad(emergenciaId, tipoServicio, esCoaccion, motivo) {
 
         const coaccionActiva = Boolean(emergencia.esCoaccion || esCoaccion);
         const prioridad = getPrioridadEmergencia(emergencia, coaccionActiva);
+        if (emergencia.estado === 'PENDIENTE_SIN_UNIDAD' && emergencia.motivoPendiente === motivo
+            && emergencia.prioridad === prioridad && emergencia.esCoaccion === coaccionActiva) return false;
         transaction.update(emergenciaRef, {
             estado: 'PENDIENTE_SIN_UNIDAD',
             esCoaccion: coaccionActiva,
             prioridad,
             requiereEscalamiento: prioridad === 'P1',
             motivoPendiente: motivo,
-            horaSinUnidadMs: Date.now()
+            horaSinUnidadMs: emergencia.horaSinUnidadMs || Date.now()
         });
-        actualizado = true;
+        return true;
     });
 
     if (actualizado) {
@@ -662,7 +663,8 @@ async function intentarAsignarUnidad(emergenciaId, emergencia) {
 
     const eLat = emergencia.latitud;
     const eLon = emergencia.longitud;
-    if (!Number.isFinite(eLat) || !Number.isFinite(eLon) || (eLat === 0 && eLon === 0)) {
+    if (!Number.isFinite(eLat) || Math.abs(eLat) > 90 || !Number.isFinite(eLon)
+        || Math.abs(eLon) > 180 || emergencia.ubicacionDisponible === false || (eLat === 0 && eLon === 0)) {
         await marcarSinUnidad(emergenciaId, tipoServicio, esCoaccion, 'UBICACION_NO_DISPONIBLE');
         return { assigned: false, reason: 'UBICACION_NO_DISPONIBLE' };
     }
@@ -678,23 +680,31 @@ async function intentarAsignarUnidad(emergenciaId, emergencia) {
             return { assigned: false, reason: 'SIN_UNIDADES_DISPONIBLES' };
         }
 
+        const tracking = (await admin.database().ref('tracking/patrulleros').get()).val() || {};
         const unidades = unidadesSnapshot.docs
-            .map(doc => ({ id: doc.id, ...doc.data() }))
-            .filter(unidad => Number.isFinite(unidad.latitud) && Number.isFinite(unidad.longitud))
-            .map(unidad => ({ ...unidad, dist: calculateDistance(eLat, eLon, unidad.latitud, unidad.longitud) }))
-            .sort((a, b) => a.dist - b.dist);
+            .map(doc => ({ ...doc.data(), id: doc.id, gps: tracking[doc.id] }))
+            .filter(unidad => unidad.activo !== false && typeof unidad.tokenFCM === 'string'
+                && unidad.tokenFCM.trim() && usableDispatchPosition(unidad.gps))
+            .map(unidad => ({ ...unidad, dist: calculateDistance(eLat, eLon, unidad.gps.latitud, unidad.gps.longitud) }))
+            .sort((a, b) => a.dist - b.dist || a.id.localeCompare(b.id));
 
         if (unidades.length === 0) {
-            await marcarSinUnidad(emergenciaId, tipoServicio, esCoaccion, 'UNIDADES_SIN_UBICACION');
-            return { assigned: false, reason: 'UNIDADES_SIN_UBICACION' };
+            await marcarSinUnidad(emergenciaId, tipoServicio, esCoaccion, 'SIN_UNIDADES_CON_GPS_RECIENTE_Y_NOTIFICACIONES');
+            return { assigned: false, reason: 'SIN_UNIDADES_CON_GPS_RECIENTE_Y_NOTIFICACIONES' };
         }
 
-        const candidata = unidades[0];
+        for (const candidata of unidades) {
+        let identidad;
+        try { identidad = await admin.auth().getUser(candidata.id); }
+        catch (error) {
+            if (error.code === 'auth/user-not-found') continue;
+            throw error;
+        }
+        if (identidad.disabled || identidad.customClaims?.role !== 'PATRULLERO'
+            || identidad.customClaims?.tipoServicio !== tipoServicio) continue;
         const emergenciaRef = db.collection('emergencias').doc(emergenciaId);
         const unidadRef = db.collection('patrulleros').doc(candidata.id);
-        let asignada = false;
-
-        await db.runTransaction(async (transaction) => {
+        const asignada = await db.runTransaction(async (transaction) => {
             const [emergenciaActual, unidadActual] = await Promise.all([
                 transaction.get(emergenciaRef),
                 transaction.get(unidadRef)
@@ -706,7 +716,10 @@ async function intentarAsignarUnidad(emergenciaId, emergencia) {
             if (!estadosAsignables.includes(datosEmergencia.estado)
                 || datosEmergencia.patrullaAsignadaId
                 || datosUnidad.estado !== 'DISPONIBLE'
-                || datosUnidad.tipoServicio !== tipoServicio) return;
+                || datosUnidad.activo === false
+                || datosUnidad.tokenFCM !== candidata.tokenFCM
+                || !usableDispatchPosition(candidata.gps)
+                || datosUnidad.tipoServicio !== tipoServicio) return false;
 
             transaction.update(unidadRef, { estado: 'EN_SERVICIO' });
             transaction.update(emergenciaRef, {
@@ -723,21 +736,24 @@ async function intentarAsignarUnidad(emergenciaId, emergencia) {
                 prioridad: getPrioridadEmergencia(datosEmergencia, esCoaccion),
                 motivoPendiente: admin.firestore.FieldValue.delete(),
                 requiereEscalamiento: false,
-                horaAsignacionMs: Date.now()
+                horaAsignacionMs: Date.now(),
+                criterioAsignacion: 'DISTANCIA_DIRECTA_GPS_RTDB',
+                distanciaAsignacionMetros: Math.round(candidata.dist),
+                gpsAsignacionCapturadoEnMs: candidata.gps.capturadaEnMs,
+                notificacionDespacho: 'PENDIENTE_ENVIO'
             });
-            asignada = true;
+            transaction.create(db.collection('auditoria').doc(), {
+                accion: 'DESPACHO_AUTOMATICO', ejecutadoPor: 'system', emergenciaId,
+                detalles: `Tipo: ${tipoServicio} | Asignado: ${candidata.id} | Criterio: DISTANCIA_DIRECTA_GPS_RTDB | Metros: ${Math.round(candidata.dist)} | EdadGPSms: ${Date.now() - candidata.gps.capturadaEnMs}`,
+                timestamp: admin.firestore.FieldValue.serverTimestamp()
+            });
+            return true;
         });
 
-        const motivoPendiente = getMotivoPendienteTrasCarrera(asignada);
-        if (motivoPendiente) {
-            // Otra emergencia pudo ganar la misma unidad entre la consulta y la
-            // transacción. La perdedora debe entrar a la cola formal, no quedar
-            // indefinidamente como PENDIENTE sin un nuevo evento que la reactive.
-            await marcarSinUnidad(emergenciaId, tipoServicio, esCoaccion, motivoPendiente);
-            return { assigned: false, reason: motivoPendiente };
-        }
+        if (!asignada) continue;
 
-        if (candidata.tokenFCM) {
+        let notificacion = 'ENVIADA_A_FCM';
+        try {
             await messaging.send({
                 token: candidata.tokenFCM,
                 data: {
@@ -748,11 +764,20 @@ async function intentarAsignarUnidad(emergenciaId, emergencia) {
                 },
                 android: { priority: 'high' }
             });
+        } catch (error) {
+            notificacion = 'ERROR_ENVIO';
+            await registrarAuditoria('ERROR_NOTIFICACION_DESPACHO', 'system', emergenciaId,
+                `Código: ${error.code || 'ERROR_FCM'}; asignación conservada, verificar recepción desde central.`);
         }
-
-        await registrarAuditoria('DESPACHO_AUTOMATICO', 'system', emergenciaId,
-            `Tipo: ${tipoServicio} | Asignado: ${candidata.id} | Distancia: ${(candidata.dist / 1000).toFixed(2)} km`);
-        return { assigned: true, unidadId: candidata.id };
+        await db.runTransaction(async transaction => {
+            const current = await transaction.get(emergenciaRef);
+            if (current.exists && current.data().patrullaAsignadaId === candidata.id
+                && current.data().estado === 'DESPACHADA') transaction.update(emergenciaRef, { notificacionDespacho: notificacion });
+        });
+        return { assigned: true, unidadId: candidata.id, notificacion };
+        }
+        await marcarSinUnidad(emergenciaId, tipoServicio, esCoaccion, 'SIN_CANDIDATAS_VALIDAS_AL_CONFIRMAR');
+        return { assigned: false, reason: 'SIN_CANDIDATAS_VALIDAS_AL_CONFIRMAR' };
     } catch (error) {
         console.error('Error en despacho automatico:', error);
         await registrarAuditoria('ERROR_DESPACHO', 'system', emergenciaId, error.message);
@@ -882,6 +907,21 @@ exports.sincronizarRutaDespachoPorUnidad = onValueWritten({
 }, async (event) => {
     if (!event.data.after.exists()) return null;
     const unidadId = event.params.unidadId;
+    // Reanudar cola cuando vuelve el GPS, incluso sin cambio de disponibilidad.
+    if (usableDispatchPosition(event.data.after.val())) {
+        const unit = await db.collection('patrulleros').doc(unidadId).get();
+        const data = unit.data();
+        if (data?.estado === 'DISPONIBLE' && data.activo !== false
+            && TIPOS_SERVICIO_VALIDOS.includes(data.tipoServicio)) {
+            const pending = await db.collection('emergencias')
+                .where('tipo', '==', data.tipoServicio).where('estado', '==', 'PENDIENTE_SIN_UNIDAD')
+                .orderBy('prioridad', 'asc').orderBy('timestampMs', 'asc').limit(10).get();
+            for (const doc of pending.docs) {
+                const assigned = await intentarAsignarUnidad(doc.id, doc.data());
+                if (assigned.assigned) break;
+            }
+        }
+    }
     const emergencias = await db.collection('emergencias')
         .where('patrullaAsignadaId', '==', unidadId)
         .limit(20)
@@ -1604,6 +1644,11 @@ exports.actualizarDisponibilidadUnidad = onCall({ enforceAppCheck: true }, async
     if (nuevoEstado === 'FUERA_DE_SERVICIO' && motivo.length < 5) {
         throw new HttpsError('invalid-argument', 'Debe indicar el motivo de salida de servicio.');
     }
+    const gpsDisponibilidad = nuevoEstado === 'DISPONIBLE'
+        ? (await admin.database().ref(`tracking/patrulleros/${request.auth.uid}`).get()).val() : null;
+    if (nuevoEstado === 'DISPONIBLE' && !usableDispatchPosition(gpsDisponibilidad)) {
+        throw new HttpsError('failed-precondition', 'Activa el GPS y espera una ubicación precisa reciente antes de iniciar patrullaje.');
+    }
 
     const asignadasSnap = await db.collection('emergencias')
         .where('patrullaAsignadaId', '==', request.auth.uid).limit(20).get();
@@ -1617,6 +1662,10 @@ exports.actualizarDisponibilidadUnidad = onCall({ enforceAppCheck: true }, async
     await db.runTransaction(async (transaction) => {
         const unidadActual = await transaction.get(unidadRef);
         if (!unidadActual.exists) throw new HttpsError('not-found', 'La unidad ya no existe.');
+        if (nuevoEstado === 'DISPONIBLE' && (unidadActual.data().estado === 'EN_SERVICIO'
+            || !usableDispatchPosition(gpsDisponibilidad))) {
+            throw new HttpsError('failed-precondition', 'La unidad está atendiendo un caso o el GPS dejó de estar vigente.');
+        }
 
         if (emergenciaActiva && nuevoEstado === 'FUERA_DE_SERVICIO') {
             const emergenciaActual = await transaction.get(emergenciaActiva.ref);

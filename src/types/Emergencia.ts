@@ -21,6 +21,7 @@ export interface Emergencia {
   esCoaccion?: boolean;
   requiereEscalamiento?: boolean;
   motivoPendiente?: string;
+  notificacionDespacho?: 'PENDIENTE_ENVIO' | 'ENVIADA_A_FCM' | 'ERROR_ENVIO';
   
   // ⏱️ SLA y Tiempos
   horaAsignacionMs?: number;
