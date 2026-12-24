@@ -35,10 +35,19 @@ firebase-debug.log
 functions/.migration-reports/
 .vercel/
 
-# Android permanece local; no incluir entregas, firmas ni utilidades locales.
+# Android (apps en android/) - excluir compilados, credenciales y firmas locales
+android/**/.gradle/
+android/**/.gradle-codex/
+android/**/.kotlin/
+android/**/build/
+android/**/app/release/
+android/**/local.properties
+android/**/google-services.json
+android/**/llave*
 *.apk
 *.aab
 *.jks
 *.keystore
+*.pfx
 scripts/clean-c3-artifacts.ps1
 scripts/sign-c3-current.ps1

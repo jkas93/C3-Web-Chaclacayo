@@ -1,0 +1,22 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Escudo de Fondo -->
+    <path
+        android:fillColor="#0B2046"
+        android:pathData="M54,10C35,10 20,20 20,40C20,65 54,98 54,98C54,98 88,65 88,40C88,20 73,10 54,10Z" />
+
+    <!-- Icono de Seguridad (Escudo pequeño central) -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M54,30L70,37V50C70,60.2 63.2,69.7 54,73C44.8,69.7 38,60.2 38,50V37L54,30Z" />
+
+    <!-- Punto de Emergencia Rojo -->
+    <path
+        android:fillColor="#E02828"
+        android:pathData="M54,45m-5,0a5,5 0,1 1,10 0a5,5 0,1 1,-10 0" />
+
+</vector>
