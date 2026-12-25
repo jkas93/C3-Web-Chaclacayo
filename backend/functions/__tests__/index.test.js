@@ -25,6 +25,8 @@ const {
   crearEmergenciaVecinoSchema,
   gestionarEmergenciaSchema,
   cambiarPinVecinoSchema,
+  editarOperadorC3Schema,
+  cambiarEstadoOperadorC3Schema,
 } = require('../src/services/validation');
 const {
   solicitarRutaGoogle,
@@ -248,6 +250,37 @@ describe('Cloud Functions Utilities', () => {
       unidadId: 'unit-1',
     });
     expect(validManage.accion).toBe('ASIGNAR');
+
+    expect(validateInput(editarOperadorC3Schema, {
+      uid: 'op-1',
+      nombre: 'Operador Salud',
+      rol: 'salud',
+    })).toEqual({
+      uid: 'op-1',
+      nombre: 'Operador Salud',
+      rol: 'SALUD',
+    });
+
+    expect(() => validateInput(editarOperadorC3Schema, {
+      uid: 'op-1',
+      nombre: 'Escalada Admin',
+      rol: 'ADMIN',
+    })).toThrow();
+
+    expect(() => validateInput(cambiarEstadoOperadorC3Schema, {
+      uid: 'op-1',
+      activo: false,
+      motivo: 'abc',
+    })).toThrow();
+
+    expect(validateInput(cambiarEstadoOperadorC3Schema, {
+      uid: 'op-1',
+      activo: true,
+    })).toEqual({
+      uid: 'op-1',
+      activo: true,
+      motivo: '',
+    });
   });
 
   it('opens Google Directions circuit breaker after repeated failures and caches hits', async () => {

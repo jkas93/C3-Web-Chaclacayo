@@ -7,6 +7,8 @@ const { exigirAdministradorActivo } = require('../services/authGuards');
 const {
     validateInput,
     crearOperadorC3Schema,
+    editarOperadorC3Schema,
+    cambiarEstadoOperadorC3Schema,
     crearCuadranteSchema,
 } = require('../services/validation');
 
@@ -106,4 +108,106 @@ exports.sincronizarClaimsSesion = onCall({ enforceAppCheck: ENFORCE_WEB_APP_CHEC
     }
     await admin.auth().setCustomUserClaims(uid, claims);
     return { success: true, ...claims };
+});
+
+exports.editarOperadorC3 = onCall({ enforceAppCheck: ENFORCE_WEB_APP_CHECK }, async (request) => {
+    await exigirAdministradorActivo(request, 'Solo el ADMIN puede editar operadores C3.');
+    const meta = withRequestId({ callable: 'editarOperadorC3', uid: request.auth.uid });
+    const { uid, nombre, rol } = validateInput(editarOperadorC3Schema, request.data);
+
+    if (uid === request.auth.uid) {
+        throw new HttpsError('failed-precondition', 'No puede modificar su propia cuenta administrativa.');
+    }
+
+    try {
+        const operadorRef = db.collection('operadores_c3').doc(uid);
+        const operadorSnap = await operadorRef.get();
+        if (!operadorSnap.exists) {
+            throw new HttpsError('not-found', 'El operador no existe.');
+        }
+
+        const prev = operadorSnap.data();
+        if (prev.rol === 'ADMIN') {
+            throw new HttpsError('permission-denied', 'No se pueden modificar cuentas ADMIN desde este formulario.');
+        }
+
+        await admin.auth().updateUser(uid, { displayName: nombre });
+        await admin.auth().setCustomUserClaims(uid, { role: rol });
+        if (prev.rol !== rol) {
+            await admin.auth().revokeRefreshTokens(uid);
+        }
+
+        await operadorRef.update({
+            nombre,
+            rol,
+            actualizadoEnMs: Date.now(),
+            actualizadoPor: request.auth.uid,
+        });
+
+        await registrarAuditoria('OPERADOR_EDITADO', request.auth.uid, null, `UID: ${uid} | Rol: ${rol}`);
+        return { success: true };
+    } catch (error) {
+        if (error instanceof HttpsError) throw error;
+        logger.error('Error editando operador C3', { ...meta, error: error?.message || String(error) });
+        throw new HttpsError('internal', error.message);
+    }
+});
+
+exports.cambiarEstadoOperadorC3 = onCall({ enforceAppCheck: ENFORCE_WEB_APP_CHECK }, async (request) => {
+    await exigirAdministradorActivo(request, 'Solo el ADMIN puede cambiar el estado de operadores C3.');
+    const meta = withRequestId({ callable: 'cambiarEstadoOperadorC3', uid: request.auth.uid });
+    const { uid, activo, motivo } = validateInput(cambiarEstadoOperadorC3Schema, request.data);
+
+    if (uid === request.auth.uid) {
+        throw new HttpsError('failed-precondition', 'No puede desactivar su propia cuenta activa.');
+    }
+
+    try {
+        const operadorRef = db.collection('operadores_c3').doc(uid);
+        const operadorSnap = await operadorRef.get();
+        if (!operadorSnap.exists) {
+            throw new HttpsError('not-found', 'El operador no existe.');
+        }
+
+        const prev = operadorSnap.data();
+        if (prev.rol === 'ADMIN') {
+            throw new HttpsError('permission-denied', 'No se pueden suspender cuentas ADMIN desde este formulario.');
+        }
+
+        await admin.auth().updateUser(uid, { disabled: !activo });
+        if (!activo) {
+            await admin.auth().revokeRefreshTokens(uid);
+        } else {
+            await admin.auth().setCustomUserClaims(uid, { role: prev.rol });
+        }
+
+        const now = Date.now();
+        await operadorRef.update(
+            activo
+                ? {
+                    activo: true,
+                    reactivadoEnMs: now,
+                    reactivadoPor: request.auth.uid,
+                }
+                : {
+                    activo: false,
+                    desactivadoEnMs: now,
+                    desactivadoPor: request.auth.uid,
+                    motivoDesactivacion: motivo,
+                }
+        );
+
+        await registrarAuditoria(
+            activo ? 'OPERADOR_REACTIVADO' : 'OPERADOR_DESACTIVADO',
+            request.auth.uid,
+            null,
+            activo ? `UID: ${uid}` : `UID: ${uid} | Motivo: ${motivo}`
+        );
+
+        return { success: true, activo };
+    } catch (error) {
+        if (error instanceof HttpsError) throw error;
+        logger.error('Error cambiando estado operador C3', { ...meta, error: error?.message || String(error) });
+        throw new HttpsError('internal', error.message);
+    }
 });

@@ -129,6 +129,27 @@ const crearOperadorC3Schema = z.object({
     ),
 }).strict();
 
+const editarOperadorC3Schema = z.object({
+    uid: z.string().trim().min(1, 'Se requiere el UID del operador.').max(160),
+    nombre: z.string().trim().min(1, 'El nombre del operador es obligatorio.').max(120),
+    rol: z.preprocess(
+        (value) => (typeof value === 'string' ? value.trim().toUpperCase() : value),
+        tipoServicioSchema
+    ),
+}).strict();
+
+const cambiarEstadoOperadorC3Schema = z.object({
+    uid: z.string().trim().min(1, 'Se requiere el UID del operador.').max(160),
+    activo: z.boolean(),
+    motivo: z.string().trim().max(500).optional().default(''),
+}).strict().refine(
+    (data) => data.activo || data.motivo.length >= 5,
+    {
+        message: 'Debe registrar un motivo de al menos 5 caracteres al desactivar un operador.',
+        path: ['motivo'],
+    }
+);
+
 const crearCuadranteSchema = z.object({
     nombre: z.string().trim().min(1, 'El nombre del cuadrante es obligatorio.').max(80),
     path: z.array(z.object({
@@ -207,6 +228,8 @@ module.exports = {
     crearEmergenciaVecinoSchema,
     gestionarEmergenciaSchema,
     crearOperadorC3Schema,
+    editarOperadorC3Schema,
+    cambiarEstadoOperadorC3Schema,
     crearCuadranteSchema,
     crearPatrulleroSchema,
     editarPatrulleroSchema,
