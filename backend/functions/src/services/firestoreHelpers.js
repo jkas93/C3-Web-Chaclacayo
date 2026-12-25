@@ -50,9 +50,37 @@ async function fetchAllPaginated(queryRef, pageSize = 500) {
     return docs;
 }
 
+/**
+ * Desactiva las alertas SLA activas de una emergencia al cerrar o avanzar de estado.
+ * Filtra `activa` y `codigo` en memoria para evitar índices compuestos adicionales.
+ */
+async function cerrarAlertasOperativasDeEmergencia(emergenciaId, resueltaPor = 'system', codigos = null) {
+    if (!emergenciaId) return 0;
+    const snap = await db.collection('alertas_operativas')
+        .where('emergenciaId', '==', emergenciaId)
+        .get();
+    if (snap.empty) return 0;
+    const now = Date.now();
+    const codigoSet = Array.isArray(codigos) && codigos.length > 0 ? new Set(codigos) : null;
+    const operaciones = snap.docs
+        .filter((doc) => {
+            const data = doc.data();
+            return data.activa === true && (!codigoSet || codigoSet.has(data.codigo));
+        })
+        .map((doc) => ({
+            ref: doc.ref,
+            data: { activa: false, resueltaEnMs: now, resueltaPor }
+        }));
+    if (operaciones.length > 0) {
+        await aplicarOperacionesEnLotes(operaciones);
+    }
+    return operaciones.length;
+}
+
 module.exports = {
     findUsuarioByUid,
     findUsuarioForEmergencia,
     aplicarOperacionesEnLotes,
-    fetchAllPaginated
+    fetchAllPaginated,
+    cerrarAlertasOperativasDeEmergencia
 };

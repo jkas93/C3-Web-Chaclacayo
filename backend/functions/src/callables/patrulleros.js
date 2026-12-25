@@ -1,6 +1,10 @@
 const { onCall, HttpsError } = require('firebase-functions/v2/https');
 const { admin, db } = require('../config/firebase');
-const { ENFORCE_WEB_APP_CHECK, TIPOS_SERVICIO_VALIDOS } = require('../config/constants');
+const {
+    ENFORCE_WEB_APP_CHECK,
+    ENFORCE_PATRULLA_APP_CHECK,
+} = require('../config/constants');
+const { logger, withRequestId } = require('../config/logger');
 const { usableDispatchPosition } = require('../../dispatch-location');
 const {
     clasificarConfirmacionLlegada,
@@ -9,35 +13,20 @@ const {
 const { registrarAuditoria } = require('../services/audit');
 const { exigirAdministradorActivo } = require('../services/authGuards');
 const { intentarAsignarUnidad } = require('../services/dispatch');
+const {
+    validateInput,
+    crearPatrulleroSchema,
+    editarPatrulleroSchema,
+    confirmarLlegadaUnidadSchema,
+    actualizarDisponibilidadUnidadSchema,
+} = require('../services/validation');
 
 exports.crearPatrullero = onCall({ enforceAppCheck: ENFORCE_WEB_APP_CHECK }, async (request) => {
     await exigirAdministradorActivo(request, 'Solo el ADMIN puede crear unidades móviles.');
-
-    const email = String(request.data?.email || '').trim().slice(0, 160);
-    const password = String(request.data?.password || '');
-    const nombre = String(request.data?.nombre || '').trim().slice(0, 120);
-    const turno = String(request.data?.turno || 'DIA').trim().toUpperCase();
-    const tipoServicio = String(request.data?.tipoServicio || '').trim().toUpperCase();
-    const unidad = String(request.data?.unidad || '').trim().slice(0, 60);
-    const placa = String(request.data?.placa || '-').trim().slice(0, 20);
-    const cip = String(request.data?.cip || '-').trim().slice(0, 30);
-
-    if (!email || !password || !nombre || !tipoServicio || !unidad) {
-        throw new HttpsError('invalid-argument', 'Faltan campos obligatorios: email, password, nombre, tipoServicio, unidad.');
-    }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-        throw new HttpsError('invalid-argument', 'El correo electrónico de la unidad no es válido.');
-    }
-    if (!['DIA', 'NOCHE'].includes(turno)) {
-        throw new HttpsError('invalid-argument', 'El turno debe ser DIA o NOCHE.');
-    }
-    if (!TIPOS_SERVICIO_VALIDOS.includes(tipoServicio)) {
-        throw new HttpsError('invalid-argument',
-            `tipoServicio inválido. Valores permitidos: ${TIPOS_SERVICIO_VALIDOS.join(', ')}`);
-    }
-    if (password.length < 8 || password.length > 128) {
-        throw new HttpsError('invalid-argument', 'La contraseña debe tener entre 8 y 128 caracteres.');
-    }
+    const meta = withRequestId({ callable: 'crearPatrullero', uid: request.auth.uid });
+    const {
+        email, password, nombre, turno, tipoServicio, unidad, placa, cip,
+    } = validateInput(crearPatrulleroSchema, request.data);
 
     let createdUid = null;
     try {
@@ -79,34 +68,23 @@ exports.crearPatrullero = onCall({ enforceAppCheck: ENFORCE_WEB_APP_CHECK }, asy
 
         return { success: true, uid };
     } catch (error) {
-        if (createdUid) await db.collection('patrulleros').doc(createdUid).delete().catch(() => null);
-        if (createdUid) await admin.auth().deleteUser(createdUid).catch(() => null);
-        console.error('Error creando patrullero:', error);
+        if (createdUid) {
+            await db.collection('patrulleros').doc(createdUid).delete()
+                .catch((err) => logger.warn('Error revirtiendo doc patrullero', { ...meta, error: err?.message }));
+            await admin.auth().deleteUser(createdUid)
+                .catch((err) => logger.warn('Error revirtiendo Auth patrullero', { ...meta, error: err?.message }));
+        }
+        logger.error('Error creando patrullero', { ...meta, error: error?.message || String(error) });
         throw new HttpsError('internal', error.message);
     }
 });
 
 exports.editarPatrullero = onCall({ enforceAppCheck: ENFORCE_WEB_APP_CHECK }, async (request) => {
     await exigirAdministradorActivo(request, 'Solo el ADMIN puede editar unidades móviles.');
-
-    const uid = String(request.data?.uid || '').trim();
-    const nombre = String(request.data?.nombre || '').trim().slice(0, 120);
-    const tipoServicio = String(request.data?.tipoServicio || '').trim().toUpperCase();
-    const unidad = String(request.data?.unidad || '').trim().slice(0, 60);
-    const placa = String(request.data?.placa || '-').trim().slice(0, 20);
-    const cip = String(request.data?.cip || '-').trim().slice(0, 30);
-    const turnoRaw = request.data?.turno;
-    const turno = turnoRaw !== undefined ? String(turnoRaw).trim().toUpperCase() : undefined;
-
-    if (!uid || !nombre || !tipoServicio || !unidad) {
-        throw new HttpsError('invalid-argument', 'Faltan campos obligatorios para editar.');
-    }
-    if (!TIPOS_SERVICIO_VALIDOS.includes(tipoServicio)) {
-        throw new HttpsError('invalid-argument', 'tipoServicio inválido.');
-    }
-    if (turno !== undefined && !['DIA', 'NOCHE'].includes(turno)) {
-        throw new HttpsError('invalid-argument', 'El turno debe ser DIA o NOCHE.');
-    }
+    const meta = withRequestId({ callable: 'editarPatrullero', uid: request.auth.uid });
+    const {
+        uid, nombre, tipoServicio, unidad, placa, cip, turno,
+    } = validateInput(editarPatrulleroSchema, request.data);
 
     try {
         const patrulleroActual = await db.collection('patrulleros').doc(uid).get();
@@ -132,18 +110,15 @@ exports.editarPatrullero = onCall({ enforceAppCheck: ENFORCE_WEB_APP_CHECK }, as
         return { success: true };
     } catch (error) {
         if (error instanceof HttpsError) throw error;
-        console.error('Error editando patrullero:', error);
+        logger.error('Error editando patrullero', { ...meta, error: error?.message || String(error) });
         throw new HttpsError('internal', error.message);
     }
 });
 
-exports.confirmarLlegadaUnidad = onCall({ enforceAppCheck: true }, async (request) => {
+exports.confirmarLlegadaUnidad = onCall({ enforceAppCheck: ENFORCE_PATRULLA_APP_CHECK }, async (request) => {
     if (!request.auth) throw new HttpsError('unauthenticated', 'Debe iniciar sesión como unidad.');
 
-    const emergenciaId = String(request.data?.emergenciaId || '').trim();
-    if (!emergenciaId || emergenciaId.length > 160) {
-        throw new HttpsError('invalid-argument', 'Se requiere un identificador de emergencia válido.');
-    }
+    const { emergenciaId } = validateInput(confirmarLlegadaUnidadSchema, request.data);
 
     const unidadUid = request.auth.uid;
     const unidadRef = db.collection('patrulleros').doc(unidadUid);
@@ -195,17 +170,13 @@ exports.confirmarLlegadaUnidad = onCall({ enforceAppCheck: true }, async (reques
     return { success: true, estado: 'EN_SITIO', idempotente: yaConfirmada };
 });
 
-exports.actualizarDisponibilidadUnidad = onCall({ enforceAppCheck: true }, async (request) => {
+exports.actualizarDisponibilidadUnidad = onCall({ enforceAppCheck: ENFORCE_PATRULLA_APP_CHECK }, async (request) => {
     if (!request.auth) throw new HttpsError('unauthenticated', 'Debe iniciar sesión como unidad.');
     const unidadRef = db.collection('patrulleros').doc(request.auth.uid);
     const unidadSnap = await unidadRef.get();
     if (!unidadSnap.exists) throw new HttpsError('permission-denied', 'La cuenta no corresponde a una unidad.');
 
-    const nuevoEstado = String(request.data?.estado || '').trim().toUpperCase();
-    const motivo = String(request.data?.motivo || '').trim().slice(0, 250);
-    if (!['DISPONIBLE', 'FUERA_DE_SERVICIO'].includes(nuevoEstado)) {
-        throw new HttpsError('invalid-argument', 'La unidad solo puede declararse disponible o fuera de servicio.');
-    }
+    const { estado: nuevoEstado, motivo } = validateInput(actualizarDisponibilidadUnidadSchema, request.data);
     if (nuevoEstado === 'FUERA_DE_SERVICIO' && motivo.length < 5) {
         throw new HttpsError('invalid-argument', 'Debe indicar el motivo de salida de servicio.');
     }

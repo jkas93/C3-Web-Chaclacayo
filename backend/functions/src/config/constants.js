@@ -1,6 +1,8 @@
 const { defineSecret } = require('firebase-functions/params');
 
 const ENFORCE_WEB_APP_CHECK = process.env.C3_ENFORCE_WEB_APP_CHECK === 'true';
+const ENFORCE_VECINO_APP_CHECK = process.env.C3_ENFORCE_VECINO_APP_CHECK !== 'false';
+const ENFORCE_PATRULLA_APP_CHECK = process.env.C3_ENFORCE_PATRULLA_APP_CHECK !== 'false';
 const PUBLIC_UNITS_CACHE_MS = 5_000;
 
 const TIPOS_SERVICIO_VALIDOS = ['POLICIA', 'SALUD', 'BOMBEROS'];
@@ -25,6 +27,8 @@ const PIN_HASH_ITERATIONS = 120000;
 
 module.exports = {
     ENFORCE_WEB_APP_CHECK,
+    ENFORCE_VECINO_APP_CHECK,
+    ENFORCE_PATRULLA_APP_CHECK,
     PUBLIC_UNITS_CACHE_MS,
     TIPOS_SERVICIO_VALIDOS,
     ROLES_OPERADOR_VALIDOS,

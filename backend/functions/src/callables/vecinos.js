@@ -1,42 +1,44 @@
 const { onCall, HttpsError } = require('firebase-functions/v2/https');
 const { admin, db } = require('../config/firebase');
-const { ENFORCE_WEB_APP_CHECK, TIPOS_SERVICIO_VALIDOS } = require('../config/constants');
+const { ENFORCE_WEB_APP_CHECK, ENFORCE_VECINO_APP_CHECK, TIPOS_SERVICIO_VALIDOS } = require('../config/constants');
+const { logger, withRequestId } = require('../config/logger');
 const { clasificarVinculoDispositivo } = require('../domain/deviceBinding');
 const { normalizarUbicacionEmergencia } = require('../domain/geo');
 const { hashPin, validarNuevaClaveVecino, verificarPinHash } = require('../domain/pin');
 const { registrarAuditoria } = require('../services/audit');
 const { exigirAdministradorActivo } = require('../services/authGuards');
 const { prepararSeguimiento } = require('../services/dispatchTracking');
+const {
+    validateInput,
+    crearVecinoSchema,
+    provisionarAccesoVecinoSchema,
+    editarVecinoSchema,
+    desactivarVecinoSchema,
+    resetearDispositivoVecinoSchema,
+    vincularDispositivoVecinoSchema,
+    cambiarClaveInicialVecinoSchema,
+    cambiarPinVecinoSchema,
+    crearEmergenciaVecinoSchema,
+} = require('../services/validation');
 
 exports.crearVecino = onCall({ enforceAppCheck: ENFORCE_WEB_APP_CHECK }, async (request) => {
     await exigirAdministradorActivo(request, 'Solo C3-DIOS puede registrar vecinos.');
+    const meta = withRequestId({ callable: 'crearVecino', uid: request.auth.uid });
+    const data = validateInput(crearVecinoSchema, request.data);
 
-    const cleanNombre = String(request.data?.nombre || '').trim().slice(0, 120);
-    const cleanDni = String(request.data?.dni || '').trim();
-    const cleanPhone = String(request.data?.telefono || '').trim();
-    const cleanDireccion = String(request.data?.direccion || '').trim().slice(0, 250);
-    const cleanCorreo = String(request.data?.correo || '').trim().slice(0, 160);
-    const cleanFechaNac = String(request.data?.fechaNacimiento || '').trim().slice(0, 10);
-    const cleanContactoNombre = String(request.data?.contactoEmergenciaNombre || '').trim().slice(0, 120);
-    const cleanContactoTel = String(request.data?.contactoEmergenciaTelefono || '').trim();
-    const claveTemporal = String(request.data?.claveTemporal || '');
-    const pinNormal = String(request.data?.pinNormal || '').trim();
-    const pinCoaccion = String(request.data?.pinCoaccion || '').trim();
+    const cleanNombre = data.nombre;
+    const cleanDni = data.dni;
+    const cleanPhone = data.telefono;
+    const cleanDireccion = data.direccion;
+    const cleanCorreo = data.correo || '';
+    const cleanFechaNac = data.fechaNacimiento || '';
+    const cleanContactoNombre = data.contactoEmergenciaNombre || '';
+    const cleanContactoTel = data.contactoEmergenciaTelefono || '';
+    const claveTemporal = data.claveTemporal;
+    const pinNormal = data.pinNormal;
+    const pinCoaccion = data.pinCoaccion;
 
-    if (!cleanNombre || !/^\d{8}$/.test(cleanDni) || !/^9\d{8}$/.test(cleanPhone) || !cleanDireccion
-        || !claveTemporal || !/^\d{4}$/.test(pinNormal) || !/^\d{4}$/.test(pinCoaccion)) {
-        throw new HttpsError('invalid-argument', 'Los datos del vecino, clave temporal y PINes no son válidos.');
-    }
-    if (cleanCorreo && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanCorreo)) {
-        throw new HttpsError('invalid-argument', 'El correo electrónico no es válido.');
-    }
-    if (cleanContactoTel && !/^9\d{8}$/.test(cleanContactoTel)) {
-        throw new HttpsError('invalid-argument', 'El teléfono del contacto de emergencia no es válido.');
-    }
     validarNuevaClaveVecino(claveTemporal);
-    if (pinNormal === pinCoaccion) {
-        throw new HttpsError('invalid-argument', 'El PIN de coacción debe ser distinto al PIN normal.');
-    }
 
     const vecinoRef = db.collection('usuarios').doc(cleanDni);
     if ((await vecinoRef.get()).exists) {
@@ -80,12 +82,14 @@ exports.crearVecino = onCall({ enforceAppCheck: ENFORCE_WEB_APP_CHECK }, async (
         await registrarAuditoria('VECINO_CREADO', request.auth.uid, null, `DNI: ${cleanDni}`);
         return { success: true, uid: userRecord.uid };
     } catch (error) {
-        if (createdUid) await vecinoRef.delete().catch(() => null);
-        if (createdUid) await admin.auth().deleteUser(createdUid).catch(() => null);
+        if (createdUid) {
+            await vecinoRef.delete().catch((err) => logger.warn('Error revirtiendo doc vecino', { ...meta, error: err?.message }));
+            await admin.auth().deleteUser(createdUid).catch((err) => logger.warn('Error revirtiendo Auth vecino', { ...meta, error: err?.message }));
+        }
         if (error.code === 'auth/email-already-exists') {
             throw new HttpsError('already-exists', 'Ya existe una cuenta para este vecino.');
         }
-        console.error('Error creando vecino:', error);
+        logger.error('Error creando vecino', { ...meta, error: error?.message || String(error) });
         throw new HttpsError('internal', error.message);
     }
 });
@@ -93,11 +97,8 @@ exports.crearVecino = onCall({ enforceAppCheck: ENFORCE_WEB_APP_CHECK }, async (
 exports.provisionarAccesoVecino = onCall({ enforceAppCheck: ENFORCE_WEB_APP_CHECK }, async (request) => {
     await exigirAdministradorActivo(request, 'Solo C3-DIOS puede provisionar accesos.');
 
-    const dni = String(request.data?.dni || '').trim();
-    const claveTemporal = String(request.data?.claveTemporal || '');
-    if (!/^\d{8}$/.test(dni) || claveTemporal.length < 8) {
-        throw new HttpsError('invalid-argument', 'DNI o clave temporal no válidos.');
-    }
+    const { dni, claveTemporal } = validateInput(provisionarAccesoVecinoSchema, request.data);
+    validarNuevaClaveVecino(claveTemporal);
 
     const vecinoRef = db.collection('usuarios').doc(dni);
     const vecinoSnap = await vecinoRef.get();
@@ -141,25 +142,17 @@ exports.provisionarAccesoVecino = onCall({ enforceAppCheck: ENFORCE_WEB_APP_CHEC
 
 exports.editarVecino = onCall({ enforceAppCheck: ENFORCE_WEB_APP_CHECK }, async (request) => {
     await exigirAdministradorActivo(request, 'Solo C3-DIOS puede editar vecinos.');
+    const meta = withRequestId({ callable: 'editarVecino', uid: request.auth.uid });
+    const data = validateInput(editarVecinoSchema, request.data);
 
-    const dni = String(request.data?.dni || '').trim();
-    const nombre = String(request.data?.nombre || '').trim().slice(0, 120);
-    const telefono = String(request.data?.telefono || '').trim();
-    const direccion = String(request.data?.direccion || '').trim().slice(0, 250);
-    const correo = String(request.data?.correo || '').trim().slice(0, 160);
-    const fechaNacimiento = String(request.data?.fechaNacimiento || '').trim().slice(0, 10);
-    const contactoEmergenciaNombre = String(request.data?.contactoEmergenciaNombre || '').trim().slice(0, 120);
-    const contactoEmergenciaTelefono = String(request.data?.contactoEmergenciaTelefono || '').trim();
-
-    if (!/^\d{8}$/.test(dni) || !nombre || !/^9\d{8}$/.test(telefono) || !direccion) {
-        throw new HttpsError('invalid-argument', 'DNI, nombre, teléfono o dirección no válidos.');
-    }
-    if (correo && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo)) {
-        throw new HttpsError('invalid-argument', 'El correo electrónico no es válido.');
-    }
-    if (contactoEmergenciaTelefono && !/^9\d{8}$/.test(contactoEmergenciaTelefono)) {
-        throw new HttpsError('invalid-argument', 'El teléfono del contacto de emergencia no es válido.');
-    }
+    const dni = data.dni;
+    const nombre = data.nombre;
+    const telefono = data.telefono;
+    const direccion = data.direccion;
+    const correo = data.correo || '';
+    const fechaNacimiento = data.fechaNacimiento || '';
+    const contactoEmergenciaNombre = data.contactoEmergenciaNombre || '';
+    const contactoEmergenciaTelefono = data.contactoEmergenciaTelefono || '';
 
     const vecinoRef = db.collection('usuarios').doc(dni);
     const vecinoSnap = await vecinoRef.get();
@@ -177,7 +170,8 @@ exports.editarVecino = onCall({ enforceAppCheck: ENFORCE_WEB_APP_CHECK }, async 
         actualizadoPor: request.auth.uid
     });
     if (vecinoSnap.data().uid) {
-        await admin.auth().updateUser(vecinoSnap.data().uid, { displayName: nombre }).catch(() => null);
+        await admin.auth().updateUser(vecinoSnap.data().uid, { displayName: nombre })
+            .catch((err) => logger.warn('No se pudo actualizar displayName del vecino', { ...meta, error: err?.message }));
     }
     await registrarAuditoria('VECINO_EDITADO', request.auth.uid, null, `DNI: ${dni}`);
     return { success: true };
@@ -186,11 +180,10 @@ exports.editarVecino = onCall({ enforceAppCheck: ENFORCE_WEB_APP_CHECK }, async 
 exports.desactivarVecino = onCall({ enforceAppCheck: ENFORCE_WEB_APP_CHECK }, async (request) => {
     await exigirAdministradorActivo(request, 'Solo C3-DIOS puede desactivar vecinos.');
 
-    const dni = String(request.data?.dni || '').trim();
-    const motivo = String(request.data?.motivo || '').trim().slice(0, 500);
-    if (!/^\d{8}$/.test(dni) || motivo.length < 5) {
-        throw new HttpsError('invalid-argument', 'Se requiere un DNI válido y un motivo de al menos 5 caracteres.');
-    }
+    const data = validateInput(desactivarVecinoSchema, request.data);
+
+    const dni = data.dni;
+    const motivo = data.motivo;
 
     const estadosActivos = ['PENDIENTE', 'PENDIENTE_SIN_UNIDAD', 'COACCION', 'DESPACHADA', 'EN_SITIO', 'ESCALADA'];
     const vecinoRef = db.collection('usuarios').doc(dni);
@@ -227,11 +220,9 @@ exports.desactivarVecino = onCall({ enforceAppCheck: ENFORCE_WEB_APP_CHECK }, as
 
 exports.resetearDispositivoVecino = onCall({ enforceAppCheck: ENFORCE_WEB_APP_CHECK }, async (request) => {
     await exigirAdministradorActivo(request, 'Solo el ADMIN activo puede resetear dispositivos de vecinos.');
-
-    const dni = String(request.data?.dni || request.data?.vecinoDni || '').trim();
-    if (!/^\d{8}$/.test(dni)) {
-        throw new HttpsError('invalid-argument', 'Se requiere un DNI válido de 8 dígitos.');
-    }
+    const meta = withRequestId({ callable: 'resetearDispositivoVecino', uid: request.auth.uid });
+    const validated = validateInput(resetearDispositivoVecinoSchema, request.data);
+    const dni = validated.dni || validated.vecinoDni;
 
     try {
         const vecinoRef = db.collection('usuarios').doc(dni);
@@ -256,17 +247,17 @@ exports.resetearDispositivoVecino = onCall({ enforceAppCheck: ENFORCE_WEB_APP_CH
         return { success: true };
     } catch (error) {
         if (error instanceof HttpsError) throw error;
-        console.error('Error reseteando dispositivo:', error);
+        logger.error('Error reseteando dispositivo', { ...meta, error: error?.message || String(error) });
         throw new HttpsError('internal', error.message);
     }
 });
 
-exports.vincularDispositivoVecino = onCall({ enforceAppCheck: true }, async (request) => {
+exports.vincularDispositivoVecino = onCall({ enforceAppCheck: ENFORCE_VECINO_APP_CHECK }, async (request) => {
     if (!request.auth) {
         throw new HttpsError('unauthenticated', 'Debe iniciar sesión como vecino.');
     }
 
-    const deviceId = String(request.data?.deviceId || '').trim().toLowerCase();
+    const { deviceId } = validateInput(vincularDispositivoVecinoSchema, request.data);
     if (clasificarVinculoDispositivo('', deviceId) === 'INVALIDO') {
         throw new HttpsError('invalid-argument', 'El identificador del dispositivo no es válido.');
     }
@@ -309,33 +300,39 @@ exports.vincularDispositivoVecino = onCall({ enforceAppCheck: true }, async (req
     return { success: true, nuevoVinculo };
 });
 
-exports.crearEmergenciaVecino = onCall({ enforceAppCheck: true }, async (request) => {
+exports.crearEmergenciaVecino = onCall({ enforceAppCheck: ENFORCE_VECINO_APP_CHECK }, async (request) => {
     if (!request.auth) {
         throw new HttpsError('unauthenticated', 'Debe iniciar sesión como vecino.');
     }
 
-    const emergenciaId = String(request.data?.id || '').trim().toLowerCase();
-    const deviceId = String(request.data?.deviceId || '').trim().toLowerCase();
-    const tipo = String(request.data?.tipo || '').trim().toUpperCase();
-    const estado = String(request.data?.estado || '').trim().toUpperCase();
-    const ubicacion = normalizarUbicacionEmergencia(request.data);
-    const timestampClienteMs = Number(request.data?.timestampMs);
-    const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
-
-    if (!uuidPattern.test(emergenciaId)) {
-        throw new HttpsError('invalid-argument', 'El identificador de emergencia no es válido.');
+    // El servidor genera el identificador y forza el estado inicial.
+    // El cliente no debe enviar id ni estado.
+    if (request.data?.id !== undefined) {
+        throw new HttpsError('invalid-argument', 'El identificador de emergencia es generado por el servidor.');
     }
+    if (request.data?.estado !== undefined) {
+        throw new HttpsError('invalid-argument', 'El estado inicial es asignado por el servidor.');
+    }
+
+    const validated = validateInput(crearEmergenciaVecinoSchema, request.data);
+    const deviceId = validated.deviceId;
+    const tipo = validated.tipo;
+    const ubicacion = normalizarUbicacionEmergencia(validated);
+    const timestampClienteMs = Number(validated.timestampMs);
+
     if (clasificarVinculoDispositivo('', deviceId) === 'INVALIDO') {
         throw new HttpsError('invalid-argument', 'El identificador del dispositivo no es válido.');
     }
-    if (!TIPOS_SERVICIO_VALIDOS.includes(tipo)
-        || !['PENDIENTE', 'COACCION'].includes(estado)
-        || (estado === 'COACCION' && tipo !== 'POLICIA')) {
-        throw new HttpsError('invalid-argument', 'El tipo o estado inicial no es válido.');
+    if (!TIPOS_SERVICIO_VALIDOS.includes(tipo)) {
+        throw new HttpsError('invalid-argument', 'El tipo de servicio no es válido.');
     }
     if (!ubicacion.valida) {
         throw new HttpsError('invalid-argument', 'La ubicación de la emergencia no es válida.');
     }
+
+    const esCoaccionInicial = tipo === 'POLICIA' && Boolean(validated.coaccion === true);
+    const estadoInicial = esCoaccionInicial ? 'COACCION' : 'PENDIENTE';
+    const emergenciaId = crypto.randomUUID();
 
     const vecinoQuery = await db.collection('usuarios')
         .where('uid', '==', request.auth.uid)
@@ -371,13 +368,12 @@ exports.crearEmergenciaVecino = onCall({ enforceAppCheck: true }, async (request
             return;
         }
 
-        const esCoaccionInicial = estado === 'COACCION';
         const datosEmergencia = {
             id: emergenciaId,
             vecinoId: request.auth.uid,
             vecinoDni: vecinoRef.id,
             ubicacionDisponible: ubicacion.ubicacionDisponible,
-            estado,
+            estado: estadoInicial,
             tipo,
             esCoaccion: esCoaccionInicial,
             prioridad: esCoaccionInicial ? 'P1' : 'P2',
@@ -393,15 +389,15 @@ exports.crearEmergenciaVecino = onCall({ enforceAppCheck: true }, async (request
     });
 
     await prepararSeguimiento(emergenciaId);
-    return { success: true, id: emergenciaId, idempotente };
+    return { success: true, id: emergenciaId, idempotente, estado: estadoInicial };
 });
 
-exports.cambiarClaveInicialVecino = onCall({ enforceAppCheck: true }, async (request) => {
+exports.cambiarClaveInicialVecino = onCall({ enforceAppCheck: ENFORCE_VECINO_APP_CHECK }, async (request) => {
     if (!request.auth) {
         throw new HttpsError('unauthenticated', 'Debe iniciar sesión como vecino.');
     }
 
-    const nuevaClave = request.data?.nuevaClave;
+    const { nuevaClave } = validateInput(cambiarClaveInicialVecinoSchema, request.data);
     validarNuevaClaveVecino(nuevaClave);
 
     const uid = request.auth.uid;
@@ -434,18 +430,13 @@ exports.cambiarClaveInicialVecino = onCall({ enforceAppCheck: true }, async (req
     return { success: true };
 });
 
-exports.cambiarPinVecino = onCall({ enforceAppCheck: true }, async (request) => {
+exports.cambiarPinVecino = onCall({ enforceAppCheck: ENFORCE_VECINO_APP_CHECK }, async (request) => {
     if (!request.auth) {
         throw new HttpsError('unauthenticated', 'Debe iniciar sesión como vecino.');
     }
-    const pinActual = String(request.data?.pinActual || '').trim();
-    const pinNuevo = String(request.data?.pinNuevo || '').trim();
-    if (!/^\d{4}$/.test(pinActual) || !/^\d{4}$/.test(pinNuevo)) {
-        throw new HttpsError('invalid-argument', 'Los PIN deben contener exactamente cuatro dígitos.');
-    }
-    if (pinActual === pinNuevo) {
-        throw new HttpsError('invalid-argument', 'El nuevo PIN debe ser diferente del actual.');
-    }
+    const data = validateInput(cambiarPinVecinoSchema, request.data);
+    const pinActual = data.pinActual;
+    const pinNuevo = data.pinNuevo;
 
     const vecinoQuery = await db.collection('usuarios')
         .where('uid', '==', request.auth.uid)

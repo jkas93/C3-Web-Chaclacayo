@@ -1,10 +1,11 @@
 const { onDocumentCreated, onDocumentUpdated, onDocumentWritten } = require('firebase-functions/v2/firestore');
 const { db, messaging } = require('../config/firebase');
 const { TIPOS_SERVICIO_VALIDOS } = require('../config/constants');
+const { logger, withRequestId } = require('../config/logger');
 const { getLabelServicio } = require('../domain/emergencies');
 const { esEmergenciaElegibleParaPurga } = require('../domain/retention');
 const { registrarAuditoria } = require('../services/audit');
-const { findUsuarioForEmergencia } = require('../services/firestoreHelpers');
+const { cerrarAlertasOperativasDeEmergencia, findUsuarioForEmergencia } = require('../services/firestoreHelpers');
 const { intentarAsignarUnidad } = require('../services/dispatch');
 const { prepararSeguimiento } = require('../services/dispatchTracking');
 
@@ -111,7 +112,12 @@ exports.procesarCambioEmergencia = onDocumentUpdated('emergencias/{emergenciaId}
                 }
             }
         } catch (error) {
-            console.error('Error notificando al vecino:', error);
+            logger.error('Error notificando al vecino en cambio de estado', {
+                ...withRequestId({ emergenciaId, estado: after.estado }),
+                error: error?.message || String(error),
+            });
+            await registrarAuditoria('ERROR_NOTIFICACION_VECINO', 'system', emergenciaId,
+                `Error: ${error?.message || String(error)}`);
         }
     }
 
@@ -137,11 +143,24 @@ exports.procesarCambioEmergencia = onDocumentUpdated('emergencias/{emergenciaId}
                     resultados.push(`liberada_${unidadId}`);
                 }
             } catch (error) {
-                console.error('Error liberando unidad:', error);
+                logger.error('Error liberando unidad al cerrar emergencia', {
+                    ...withRequestId({ emergenciaId, unidadId }),
+                    error: error?.message || String(error),
+                });
+                await registrarAuditoria('ERROR_LIBERAR_UNIDAD', 'system', emergenciaId,
+                    `Unidad ${unidadId}: ${error?.message || String(error)}`);
             }
         };
 
         await liberarUnidad(after.patrullaAsignadaId || before.patrullaAsignadaId);
+        await cerrarAlertasOperativasDeEmergencia(emergenciaId, after.gestionadoPor || 'system').catch(async (err) => {
+            logger.error('Error cerrando alertas SLA en trigger', {
+                ...withRequestId({ emergenciaId }),
+                error: err?.message || String(err),
+            });
+            await registrarAuditoria('ERROR_CIERRE_ALERTAS_SLA', 'system', emergenciaId,
+                `Error trigger: ${err?.message || String(err)}`);
+        });
     }
 
     return { resultados };

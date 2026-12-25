@@ -73,6 +73,14 @@
         { "fieldPath": "activa", "order": "ASCENDING" },
         { "fieldPath": "tipo", "order": "ASCENDING" }
       ]
+    },
+    {
+      "collectionGroup": "emergencias",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "estado", "order": "ASCENDING" },
+        { "fieldPath": "ultimaActualizacionMs", "order": "ASCENDING" }
+      ]
     }
   ],
   "fieldOverrides": []

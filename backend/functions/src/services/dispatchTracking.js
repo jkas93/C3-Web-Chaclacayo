@@ -4,6 +4,7 @@ const {
     ESTADOS_TERMINALES_RETENCION,
     GOOGLE_MAPS_SERVER_API_KEY
 } = require('../config/constants');
+const { logger } = require('../config/logger');
 const { detailedPolyline } = require('../../route-geometry');
 const { calculateDistance, esCoordenadaValida } = require('../domain/geo');
 const {
@@ -12,9 +13,38 @@ const {
     debeRecalcularRuta
 } = require('../domain/publicTracking');
 
-async function solicitarRutaGoogle(origen, destino) {
+// Caché en memoria para rutas Google (TTL 5 minutos) + circuit breaker.
+const rutaCache = new Map();
+const RUTA_CACHE_TTL_MS = 5 * 60 * 1000;
+const CIRCUIT_FAILURE_THRESHOLD = 3;
+const CIRCUIT_COOLDOWN_MS = 60 * 1000;
+let consecutiveDirectionsFailures = 0;
+let directionsCircuitOpenUntilMs = 0;
+
+function resetDirectionsCircuitBreaker() {
+    consecutiveDirectionsFailures = 0;
+    directionsCircuitOpenUntilMs = 0;
+    rutaCache.clear();
+}
+
+function cacheKey(origen, destino) {
+    return `${origen.latitud},${origen.longitud}|${destino.latitud},${destino.longitud}`;
+}
+
+async function solicitarRutaGoogle(origen, destino, bypassCache = false) {
     const apiKey = GOOGLE_MAPS_SERVER_API_KEY.value();
     if (!apiKey) throw new Error('GOOGLE_MAPS_SERVER_API_KEY no configurada');
+
+    const key = cacheKey(origen, destino);
+    const ahora = Date.now();
+    const entrada = rutaCache.get(key);
+    if (!bypassCache && entrada && ahora - entrada.timestamp < RUTA_CACHE_TTL_MS) {
+        return entrada.data;
+    }
+
+    if (ahora < directionsCircuitOpenUntilMs) {
+        throw new Error('GOOGLE_DIRECTIONS_CIRCUIT_OPEN');
+    }
 
     const params = new URLSearchParams({
         origin: `${origen.latitud},${origen.longitud}`,
@@ -24,23 +54,48 @@ async function solicitarRutaGoogle(origen, destino) {
         region: 'pe',
         key: apiKey
     });
-    const response = await fetch(`https://maps.googleapis.com/maps/api/directions/json?${params}`, {
-        signal: AbortSignal.timeout(10000)
-    });
-    if (!response.ok) throw new Error(`Google Directions HTTP ${response.status}`);
+    try {
+        const response = await fetch(`https://maps.googleapis.com/maps/api/directions/json?${params}`, {
+            signal: AbortSignal.timeout(10000)
+        });
+        if (!response.ok) throw new Error(`Google Directions HTTP ${response.status}`);
 
-    const body = await response.json();
-    const route = body?.routes?.[0];
-    const leg = route?.legs?.[0];
-    const polyline = route?.overview_polyline?.points;
-    if (body?.status !== 'OK' || !route || !leg || !polyline) {
-        throw new Error(`Google Directions ${body?.status || 'SIN_RUTA'}`);
+        const body = await response.json();
+        const route = body?.routes?.[0];
+        const leg = route?.legs?.[0];
+        const polyline = route?.overview_polyline?.points;
+        if (body?.status !== 'OK' || !route || !leg || !polyline) {
+            const status = body?.status || 'SIN_RUTA';
+            if (status === 'ZERO_RESULTS' || status === 'NOT_FOUND') {
+                consecutiveDirectionsFailures = 0;
+            }
+            throw new Error(`Google Directions ${status}`);
+        }
+        consecutiveDirectionsFailures = 0;
+        directionsCircuitOpenUntilMs = 0;
+        const resultado = {
+            distanciaMetros: Number(leg.distance?.value),
+            duracionSegundos: Number(leg.duration_in_traffic?.value || leg.duration?.value),
+            polyline: detailedPolyline(leg, String(polyline))
+        };
+        rutaCache.set(key, { timestamp: ahora, data: resultado });
+        return resultado;
+    } catch (error) {
+        const msg = error?.message || 'ERROR_DIRECTIONS';
+        const esFallaServicio = !msg.includes('ZERO_RESULTS') && !msg.includes('NOT_FOUND')
+            && msg !== 'GOOGLE_DIRECTIONS_CIRCUIT_OPEN';
+        if (esFallaServicio) {
+            consecutiveDirectionsFailures += 1;
+            if (consecutiveDirectionsFailures >= CIRCUIT_FAILURE_THRESHOLD) {
+                directionsCircuitOpenUntilMs = Date.now() + CIRCUIT_COOLDOWN_MS;
+                logger.warn('Circuit breaker abierto para Google Directions', {
+                    consecutiveDirectionsFailures,
+                    cooldownMs: CIRCUIT_COOLDOWN_MS,
+                });
+            }
+        }
+        throw error;
     }
-    return {
-        distanciaMetros: Number(leg.distance?.value),
-        duracionSegundos: Number(leg.duration_in_traffic?.value || leg.duration?.value),
-        polyline: detailedPolyline(leg, String(polyline))
-    };
 }
 
 // El propietario procede de Firestore, nunca de un nodo escrito por el cliente.
@@ -148,10 +203,10 @@ async function actualizarRutaDespacho(emergenciaId, force = false) {
     let errorRuta = null;
     if (!enSitio) {
         try {
-            ruta = await solicitarRutaGoogle(origen, destino);
+            ruta = await solicitarRutaGoogle(origen, destino, force);
         } catch (error) {
             errorRuta = error?.message || 'RUTA_NO_DISPONIBLE';
-            console.warn(`Ruta ${emergenciaId}: ${errorRuta}`);
+            logger.warn('Fallback a línea recta en cálculo de ruta', { emergenciaId, errorRuta });
         }
     }
 
@@ -236,5 +291,6 @@ async function actualizarRutaDespacho(emergenciaId, force = false) {
 module.exports = {
     solicitarRutaGoogle,
     prepararSeguimiento,
-    actualizarRutaDespacho
+    actualizarRutaDespacho,
+    resetDirectionsCircuitBreaker
 };

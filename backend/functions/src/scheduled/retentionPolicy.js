@@ -5,15 +5,29 @@ const {
     RETENCION_EVIDENCIA_MS,
     RETENCION_TRACKING_MS
 } = require('../config/constants');
+const { logger, withRequestId } = require('../config/logger');
 const { esEmergenciaElegibleParaPurga, esTrackingExpirado } = require('../domain/retention');
 const { registrarAuditoria } = require('../services/audit');
 const { fetchAllPaginated } = require('../services/firestoreHelpers');
+
+async function conReintentos(fn, intentos = 2) {
+    let ultimoError;
+    for (let i = 0; i < intentos; i += 1) {
+        try {
+            return await fn();
+        } catch (error) {
+            ultimoError = error;
+        }
+    }
+    throw ultimoError;
+}
 
 exports.aplicarPoliticaRetencion = onSchedule({
     schedule: 'every day 03:00',
     timeZone: 'America/Lima'
 }, async () => {
     const now = Date.now();
+    const meta = withRequestId({ scheduled: 'aplicarPoliticaRetencion' });
     const cutoffSixMonths = now - RETENCION_EVIDENCIA_MS;
     const cutoffTracking = now - RETENCION_TRACKING_MS;
     const bucket = admin.storage().bucket();
@@ -33,6 +47,7 @@ exports.aplicarPoliticaRetencion = onSchedule({
     let emergenciasFallidas = 0;
     let trackingEmergenciasEliminados = 0;
     let trackingDespachosEliminados = 0;
+    let artefactosFallidos = 0;
 
     const purgadas = [];
     for (let i = 0; i < expiradas.length; i += 200) {
@@ -46,16 +61,21 @@ exports.aplicarPoliticaRetencion = onSchedule({
             alertasPorChunk[idx].docs.forEach((aDoc) => batch.delete(aDoc.ref));
         });
         try {
-            await batch.commit();
+            await conReintentos(() => batch.commit());
             emergenciasEliminadas += chunk.length;
             purgadas.push(...chunk);
         } catch (error) {
             emergenciasFallidas += chunk.length;
-            console.error('Error confirmando purga en Firestore:', error);
+            logger.error('Error confirmando purga en Firestore', {
+                ...meta,
+                cantidad: chunk.length,
+                error: error?.message || String(error),
+            });
         }
     }
 
     for (const emergencia of purgadas) {
+        let limpiezaExitosa = true;
         try {
             const trackingEmergenciaRef = admin.database().ref(`tracking/emergencias/${emergencia.id}`);
             const trackingDespachoRef = admin.database().ref(`tracking/despachos/${emergencia.id}`);
@@ -63,15 +83,32 @@ exports.aplicarPoliticaRetencion = onSchedule({
                 trackingEmergenciaRef.once('value'),
                 trackingDespachoRef.once('value')
             ]);
-            await Promise.allSettled([
-                bucket.deleteFiles({ prefix: `emergencias_audio/${emergencia.id}/` }),
-                trackingEmergenciaRef.remove(),
-                trackingDespachoRef.remove()
+            const resultados = await Promise.allSettled([
+                conReintentos(() => bucket.deleteFiles({ prefix: `emergencias_audio/${emergencia.id}/` })),
+                conReintentos(() => trackingEmergenciaRef.remove()),
+                conReintentos(() => trackingDespachoRef.remove())
             ]);
+            resultados.forEach((r, idx) => {
+                if (r.status === 'rejected') {
+                    limpiezaExitosa = false;
+                    logger.error('Fallo compensatorio limpiando artefacto de emergencia', {
+                        ...meta,
+                        emergenciaId: emergencia.id,
+                        artefactoIndex: idx,
+                        error: r.reason?.message || String(r.reason),
+                    });
+                }
+            });
             if (trackingEmergenciaSnap.exists()) trackingEmergenciasEliminados += 1;
             if (trackingDespachoSnap.exists()) trackingDespachosEliminados += 1;
+            if (!limpiezaExitosa) artefactosFallidos += 1;
         } catch (error) {
-            console.error(`Error limpiando artefactos de emergencia purgada ${emergencia.id}:`, error);
+            artefactosFallidos += 1;
+            logger.error('Error limpiando artefactos de emergencia purgada', {
+                ...meta,
+                emergenciaId: emergencia.id,
+                error: error?.message || String(error),
+            });
         }
     }
 
@@ -108,13 +145,17 @@ exports.aplicarPoliticaRetencion = onSchedule({
                 } catch (error) {
                     if (error?.code !== 'auth/user-not-found') throw error;
                 }
-                await bucket.deleteFiles({ prefix: `vecinos_fotos/${data.uid}.webp` });
+                await conReintentos(() => bucket.deleteFiles({ prefix: `vecinos_fotos/${data.uid}.webp` }));
             }
             await usuario.ref.delete();
             usuariosEliminados += 1;
         } catch (error) {
             usuariosFallidos += 1;
-            console.error(`No se pudo purgar el perfil inactivo ${usuario.id}:`, error);
+            logger.error('No se pudo purgar el perfil inactivo', {
+                ...meta,
+                usuarioId: usuario.id,
+                error: error?.message || String(error),
+            });
         }
     }
 
@@ -131,6 +172,7 @@ exports.aplicarPoliticaRetencion = onSchedule({
     await registrarAuditoria('PURGA_RETENCION', 'system', null,
         `Emergencias: ${emergenciasEliminadas} | Emergencias fallidas: ${emergenciasFallidas}`
         + ` | Tracking: ${Object.keys(updates).length + trackingEmergenciasEliminados + trackingDespachosEliminados}`
+        + ` | Artefactos fallidos: ${artefactosFallidos}`
         + ` | Usuarios: ${usuariosEliminados}`
         + ` | Usuarios fallidos: ${usuariosFallidos}`);
 });

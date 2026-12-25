@@ -1,9 +1,78 @@
 const { admin, db, messaging } = require('../config/firebase');
 const { ESTADOS_ASIGNABLES, TIPOS_SERVICIO_VALIDOS } = require('../config/constants');
+const { logger, withRequestId } = require('../config/logger');
 const { usableDispatchPosition } = require('../../dispatch-location');
 const { calculateDistance } = require('../domain/geo');
 const { getPrioridadEmergencia } = require('../domain/emergencies');
 const { registrarAuditoria } = require('./audit');
+
+/**
+ * Transacción compartida para asignar una unidad a una emergencia.
+ * Usada tanto por el despacho automático como por la asignación manual del operador.
+ */
+async function asignarUnidadEnTransaccion(
+    transaction,
+    emergenciaRef,
+    unidadRef,
+    unidadId,
+    unidadData,
+    emergenciaData,
+    esCoaccion,
+    solicitanteUid,
+    options = {}
+) {
+    if (!ESTADOS_ASIGNABLES.includes(emergenciaData.estado) || emergenciaData.patrullaAsignadaId) {
+        return { ok: false, reason: 'ESTADO_NO_ASIGNABLE' };
+    }
+    if (unidadData.activo === false
+        || unidadData.estado !== 'DISPONIBLE'
+        || unidadData.tipoServicio !== emergenciaData.tipo) {
+        return { ok: false, reason: 'UNIDAD_NO_DISPONIBLE' };
+    }
+
+    const now = Date.now();
+    const emergencyPatch = {
+        estado: 'DESPACHADA',
+        patrullaAsignadaId: unidadId,
+        unidadAsignada: {
+            nombre: unidadData.nombre || '',
+            unidad: unidadData.unidad || '',
+            placa: unidadData.placa || '',
+            telefono: unidadData.telefono || '',
+            tipoServicio: unidadData.tipoServicio,
+        },
+        esCoaccion,
+        prioridad: getPrioridadEmergencia(emergenciaData, esCoaccion),
+        horaAsignacionMs: now,
+        gestionadoPor: solicitanteUid,
+        ultimaActualizacionMs: now,
+        motivoPendiente: admin.firestore.FieldValue.delete(),
+        requiereEscalamiento: false,
+        notificacionDespacho: options.defaultNotificationState ?? (unidadData.tokenFCM ? 'PENDIENTE_ENVIO' : 'ERROR_ENVIO'),
+    };
+
+    if (options.criterioAsignacion) {
+        emergencyPatch.criterioAsignacion = options.criterioAsignacion;
+    }
+    if (Number.isFinite(options.distanciaAsignacionMetros)) {
+        emergencyPatch.distanciaAsignacionMetros = options.distanciaAsignacionMetros;
+    }
+    if (Number.isFinite(options.gpsAsignacionCapturadoEnMs)) {
+        emergencyPatch.gpsAsignacionCapturadoEnMs = options.gpsAsignacionCapturadoEnMs;
+    }
+
+    transaction.update(unidadRef, { estado: 'EN_SERVICIO' });
+    transaction.update(emergenciaRef, emergencyPatch);
+
+    if (options.auditEntry) {
+        transaction.create(db.collection('auditoria').doc(), {
+            ...options.auditEntry,
+            timestamp: admin.firestore.FieldValue.serverTimestamp(),
+        });
+    }
+
+    return { ok: true, tokenFCM: unidadData.tokenFCM || null, unidadId };
+}
 
 async function marcarSinUnidad(emergenciaId, tipoServicio, esCoaccion, motivo) {
     const emergenciaRef = db.collection('emergencias').doc(emergenciaId);
@@ -23,7 +92,8 @@ async function marcarSinUnidad(emergenciaId, tipoServicio, esCoaccion, motivo) {
             prioridad,
             requiereEscalamiento: prioridad === 'P1',
             motivoPendiente: motivo,
-            horaSinUnidadMs: emergencia.horaSinUnidadMs || Date.now()
+            horaSinUnidadMs: emergencia.horaSinUnidadMs || Date.now(),
+            ultimaActualizacionMs: Date.now()
         });
         return true;
     });
@@ -36,6 +106,7 @@ async function marcarSinUnidad(emergenciaId, tipoServicio, esCoaccion, motivo) {
 }
 
 async function intentarAsignarUnidad(emergenciaId, emergencia) {
+    const meta = withRequestId({ emergenciaId });
     if (!ESTADOS_ASIGNABLES.includes(emergencia.estado) || emergencia.patrullaAsignadaId) {
         return { assigned: false, reason: 'ESTADO_NO_ASIGNABLE' };
     }
@@ -103,47 +174,37 @@ async function intentarAsignarUnidad(emergenciaId, emergencia) {
                     transaction.get(emergenciaRef),
                     transaction.get(unidadRef)
                 ]);
-                if (!emergenciaActual.exists || !unidadActual.exists) return;
+                if (!emergenciaActual.exists || !unidadActual.exists) return false;
 
                 const datosEmergencia = emergenciaActual.data();
                 const datosUnidad = unidadActual.data();
-                if (!ESTADOS_ASIGNABLES.includes(datosEmergencia.estado)
-                    || datosEmergencia.patrullaAsignadaId
-                    || datosUnidad.estado !== 'DISPONIBLE'
-                    || datosUnidad.activo === false
-                    || datosUnidad.tokenFCM !== candidata.tokenFCM
-                    || !usableDispatchPosition(candidata.gps)
-                    || datosUnidad.tipoServicio !== tipoServicio) return false;
+                if (datosUnidad.tokenFCM !== candidata.tokenFCM || !usableDispatchPosition(candidata.gps)) {
+                    return false;
+                }
 
-                transaction.update(unidadRef, { estado: 'EN_SERVICIO' });
-                transaction.update(emergenciaRef, {
-                    patrullaAsignadaId: candidata.id,
-                    unidadAsignada: {
-                        nombre: candidata.nombre || '',
-                        unidad: candidata.unidad || '',
-                        placa: candidata.placa || '',
-                        telefono: candidata.telefono || '',
-                        tipoServicio: candidata.tipoServicio
-                    },
-                    estado: 'DESPACHADA',
+                const resultado = await asignarUnidadEnTransaccion(
+                    transaction,
+                    emergenciaRef,
+                    unidadRef,
+                    candidata.id,
+                    datosUnidad,
+                    datosEmergencia,
                     esCoaccion,
-                    prioridad: getPrioridadEmergencia(datosEmergencia, esCoaccion),
-                    motivoPendiente: admin.firestore.FieldValue.delete(),
-                    requiereEscalamiento: false,
-                    horaAsignacionMs: Date.now(),
-                    criterioAsignacion: 'DISTANCIA_DIRECTA_GPS_RTDB',
-                    distanciaAsignacionMetros: Math.round(candidata.dist),
-                    gpsAsignacionCapturadoEnMs: candidata.gps.capturadaEnMs,
-                    notificacionDespacho: 'PENDIENTE_ENVIO'
-                });
-                transaction.create(db.collection('auditoria').doc(), {
-                    accion: 'DESPACHO_AUTOMATICO',
-                    ejecutadoPor: 'system',
-                    emergenciaId,
-                    detalles: `Tipo: ${tipoServicio} | Asignado: ${candidata.id} | Criterio: DISTANCIA_DIRECTA_GPS_RTDB | Metros: ${Math.round(candidata.dist)} | EdadGPSms: ${Date.now() - candidata.gps.capturadaEnMs}`,
-                    timestamp: admin.firestore.FieldValue.serverTimestamp()
-                });
-                return true;
+                    'system',
+                    {
+                        defaultNotificationState: 'PENDIENTE_ENVIO',
+                        criterioAsignacion: 'DISTANCIA_DIRECTA_GPS_RTDB',
+                        distanciaAsignacionMetros: Math.round(candidata.dist),
+                        gpsAsignacionCapturadoEnMs: candidata.gps.capturadaEnMs,
+                        auditEntry: {
+                            accion: 'DESPACHO_AUTOMATICO',
+                            ejecutadoPor: 'system',
+                            emergenciaId,
+                            detalles: `Tipo: ${tipoServicio} | Asignado: ${candidata.id} | Criterio: DISTANCIA_DIRECTA_GPS_RTDB | Metros: ${Math.round(candidata.dist)} | EdadGPSms: ${Date.now() - candidata.gps.capturadaEnMs}`,
+                        },
+                    }
+                );
+                return resultado.ok;
             });
 
             if (!asignada) continue;
@@ -162,6 +223,11 @@ async function intentarAsignarUnidad(emergenciaId, emergencia) {
                 });
             } catch (error) {
                 notificacion = 'ERROR_ENVIO';
+                logger.warn('Fallo envío FCM en despacho automático', {
+                    ...meta,
+                    unidadId: candidata.id,
+                    code: error?.code || 'ERROR_FCM',
+                });
                 await registrarAuditoria('ERROR_NOTIFICACION_DESPACHO', 'system', emergenciaId,
                     `Código: ${error.code || 'ERROR_FCM'}; asignación conservada, verificar recepción desde central.`);
             }
@@ -177,7 +243,7 @@ async function intentarAsignarUnidad(emergenciaId, emergencia) {
         await marcarSinUnidad(emergenciaId, tipoServicio, esCoaccion, 'SIN_CANDIDATAS_VALIDAS_AL_CONFIRMAR');
         return { assigned: false, reason: 'SIN_CANDIDATAS_VALIDAS_AL_CONFIRMAR' };
     } catch (error) {
-        console.error('Error en despacho automatico:', error);
+        logger.error('Error en despacho automático', { ...meta, error: error?.message || String(error) });
         await registrarAuditoria('ERROR_DESPACHO', 'system', emergenciaId, error.message);
         return { assigned: false, reason: 'ERROR_DESPACHO' };
     }
@@ -185,5 +251,6 @@ async function intentarAsignarUnidad(emergenciaId, emergencia) {
 
 module.exports = {
     marcarSinUnidad,
-    intentarAsignarUnidad
+    intentarAsignarUnidad,
+    asignarUnidadEnTransaccion,
 };

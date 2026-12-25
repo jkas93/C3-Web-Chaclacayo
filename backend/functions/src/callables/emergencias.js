@@ -1,20 +1,24 @@
 const { onCall, HttpsError } = require('firebase-functions/v2/https');
 const { admin, db, messaging } = require('../config/firebase');
 const { ENFORCE_WEB_APP_CHECK } = require('../config/constants');
-const { getPrioridadEmergencia, TRANSICIONES_OPERADOR } = require('../domain/emergencies');
+const { logger, withRequestId } = require('../config/logger');
+const { TRANSICIONES_OPERADOR } = require('../domain/emergencies');
 const { registrarAuditoria } = require('../services/audit');
+const { cerrarAlertasOperativasDeEmergencia } = require('../services/firestoreHelpers');
 const { exigirOperadorActivo } = require('../services/authGuards');
+const { gestionarEmergenciaSchema, validateInput } = require('../services/validation');
+const { asignarUnidadEnTransaccion } = require('../services/dispatch');
 
 exports.gestionarEmergencia = onCall({ enforceAppCheck: ENFORCE_WEB_APP_CHECK }, async (request) => {
     const operador = await exigirOperadorActivo(request);
-    const emergenciaId = String(request.data?.emergenciaId || '').trim();
-    const accion = String(request.data?.accion || '').trim().toUpperCase();
-    const unidadId = String(request.data?.unidadId || '').trim();
-    const motivo = String(request.data?.motivo || '').trim().slice(0, 500);
-    const etaMinutos = Number(request.data?.etaMinutos);
-    if (!emergenciaId || !accion) {
-        throw new HttpsError('invalid-argument', 'Se requiere emergenciaId y acción.');
-    }
+    const data = validateInput(gestionarEmergenciaSchema, request.data);
+
+    const emergenciaId = data.emergenciaId;
+    const accion = data.accion;
+    const unidadId = data.unidadId;
+    const motivo = data.motivo;
+    const etaMinutos = data.etaMinutos;
+    const meta = withRequestId({ callable: 'gestionarEmergencia', emergenciaId, accion, uid: request.auth.uid });
 
     if (accion === 'ASIGNAR' && unidadId) {
         const authUser = await admin.auth().getUser(unidadId).catch(() => null);
@@ -70,31 +74,16 @@ exports.gestionarEmergencia = onCall({ enforceAppCheck: ENFORCE_WEB_APP_CHECK },
                 throw new HttpsError('not-found', 'La unidad seleccionada no existe.');
             }
             const unidad = unidadSnap.data();
-            if (unidad.activo === false || unidad.estado !== 'DISPONIBLE' || unidad.tipoServicio !== emergencia.tipo) {
-                throw new HttpsError('failed-precondition', 'La unidad no está activa, disponible o no corresponde al servicio.');
-            }
 
-            transaction.update(unidadRef, { estado: 'EN_SERVICIO' });
-            transaction.update(emergenciaRef, {
-                estado: 'DESPACHADA',
-                patrullaAsignadaId: unidadId,
-                unidadAsignada: {
-                    nombre: unidad.nombre || '',
-                    unidad: unidad.unidad || '',
-                    placa: unidad.placa || '',
-                    telefono: unidad.telefono || '',
-                    tipoServicio: unidad.tipoServicio
-                },
-                esCoaccion,
-                prioridad: getPrioridadEmergencia(emergencia, esCoaccion),
-                horaAsignacionMs: Date.now(),
-                gestionadoPor: request.auth.uid,
-                ultimaActualizacionMs: Date.now(),
-                motivoPendiente: admin.firestore.FieldValue.delete(),
-                requiereEscalamiento: false,
-                notificacionDespacho: unidad.tokenFCM ? 'PENDIENTE_ENVIO' : 'ERROR_ENVIO'
-            });
-            tokenUnidad = unidad.tokenFCM || null;
+            const asignada = await asignarUnidadEnTransaccion(
+                transaction, emergenciaRef, unidadRef, unidadId, unidad, emergencia, esCoaccion, request.auth.uid
+            );
+            if (!asignada.ok) {
+                throw new HttpsError('failed-precondition', asignada.reason === 'UNIDAD_NO_DISPONIBLE'
+                    ? 'La unidad no está activa, disponible o no corresponde al servicio.'
+                    : 'La unidad seleccionada no existe.');
+            }
+            tokenUnidad = asignada.tokenFCM;
             estadoFinal = 'DESPACHADA';
             return;
         }
@@ -149,10 +138,45 @@ exports.gestionarEmergencia = onCall({ enforceAppCheck: ENFORCE_WEB_APP_CHECK },
             });
         } catch (error) {
             notificacionEstado = 'ERROR_ENVIO';
+            logger.warn('Error enviando notificación FCM en asignación manual', {
+                ...meta,
+                code: error?.code || 'ERROR_FCM',
+            });
             await registrarAuditoria('ERROR_NOTIFICACION_DESPACHO', 'system', emergenciaId,
                 `Código: ${error?.code || 'ERROR_FCM'}; asignación manual conservada.`);
         }
-        await emergenciaRef.update({ notificacionDespacho: notificacionEstado }).catch(() => null);
+        try {
+            await emergenciaRef.update({ notificacionDespacho: notificacionEstado });
+        } catch (err) {
+            logger.error('No se pudo actualizar notificacionDespacho', {
+                ...meta,
+                error: err?.message || String(err),
+            });
+        }
+    }
+
+    const registrarErrorSla = async (codigo, err) => {
+        logger.error('Error cerrando alertas SLA', {
+            ...meta,
+            codigo,
+            error: err instanceof Error ? err.message : String(err),
+        });
+        await registrarAuditoria(codigo, request.auth.uid, emergenciaId,
+            `Error: ${err instanceof Error ? err.message : String(err)}`);
+    };
+
+    if (estadoFinal === 'RESUELTA' || estadoFinal === 'CANCELADA') {
+        await cerrarAlertasOperativasDeEmergencia(emergenciaId, request.auth.uid).catch((err) =>
+            registrarErrorSla('ERROR_CIERRE_ALERTAS_SLA', err)
+        );
+    } else if (accion === 'ASIGNAR' || accion === 'ESCALAR') {
+        await cerrarAlertasOperativasDeEmergencia(emergenciaId, request.auth.uid, ['P1_SIN_RESPUESTA', 'COLA_SIN_UNIDAD']).catch((err) =>
+            registrarErrorSla('ERROR_CIERRE_ALERTAS_SLA', err)
+        );
+    } else if (accion === 'MARCAR_EN_SITIO') {
+        await cerrarAlertasOperativasDeEmergencia(emergenciaId, request.auth.uid, ['LLEGADA_DEMORADA']).catch((err) =>
+            registrarErrorSla('ERROR_CIERRE_ALERTAS_SLA', err)
+        );
     }
 
     await registrarAuditoria(`EMERGENCIA_${accion}`, request.auth.uid, emergenciaId,

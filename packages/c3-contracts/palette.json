@@ -1,4 +1,24 @@
 {
+  "brand": {
+    "navy900": "#081a35",
+    "primaryBlue": "#0b2046",
+    "primaryLight": "#173a67",
+    "c3Cyan": "#18c7e8",
+    "c3CyanSoft": "#e4f9fd",
+    "actionBlue": "#1b5daa",
+    "bgLight": "#f4f7fa",
+    "surfaceLight": "#ffffff",
+    "surfaceSubtle": "#f8fafc",
+    "borderLight": "#dce4ec",
+    "textPrimary": "#152033",
+    "textSecondary": "#5d6b7c",
+    "bgDark": "#07111f",
+    "surfaceDark": "#0e1d31",
+    "surfaceRaised": "#14263d",
+    "borderDark": "#29405b",
+    "textMutedDark": "#a8b6c7",
+    "textMutedOnNavy": "#b8c7d9"
+  },
   "servicios": {
     "POLICIA": {
       "label": "Policía",
@@ -19,8 +39,19 @@
       "bgColor": "#fff1e8"
     }
   },
+  "estados": {
+    "PENDIENTE": "#d92d3c",
+    "PENDIENTE_SIN_UNIDAD": "#d97706",
+    "DESPACHADA": "#1b5daa",
+    "EN_SITIO": "#0284c7",
+    "ESCALADA": "#b45309",
+    "RESUELTA": "#1f8a5b",
+    "CANCELADA": "#64748b",
+    "COACCION": "#7a3db8"
+  },
   "coaccion": {
     "color": "#7a3db8",
-    "bgColor": "#f4ecfc"
+    "bgColor": "#f4ecfc",
+    "darkBgColor": "#4c1d95"
   }
 }

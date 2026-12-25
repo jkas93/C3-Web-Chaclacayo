@@ -47,6 +47,19 @@ test('c3-contracts define conjuntos consistentes y sin duplicados', () => {
     assert.ok(enums.rolesClaim.includes(svc), `Claim roles missing service ${svc}`);
   }
 
+  for (const state of enums.estadosEmergencia) {
+    assert.ok(palette.estados?.[state], `Palette missing state color for ${state}`);
+  }
+  for (const state of Object.keys(palette.estados)) {
+    assert.ok(enums.estadosEmergencia.includes(state), `Palette state ${state} missing from enums`);
+  }
+  for (const svc of Object.keys(palette.servicios)) {
+    assert.ok(enums.tiposServicio.includes(svc), `Palette service ${svc} missing from enums`);
+    assert.ok(enums.rolesOperador.includes(svc), `Operator roles missing service ${svc}`);
+  }
+  assert.ok(palette.brand?.c3Cyan);
+  assert.ok(palette.coaccion?.darkBgColor);
+
   assert.ok(Object.keys(paths.firestore).length >= 8);
   assert.equal(Object.keys(paths.rtdb).length, 3);
   assert.equal(Object.keys(paths.storage).length, 3);

@@ -20,6 +20,16 @@ const {
 const { clasificarVinculoDispositivo } = require('../src/domain/deviceBinding');
 const { esEmergenciaElegibleParaPurga, esTrackingExpirado } = require('../src/domain/retention');
 const { clasificarAlertaSla } = require('../src/domain/sla');
+const {
+  validateInput,
+  crearEmergenciaVecinoSchema,
+  gestionarEmergenciaSchema,
+  cambiarPinVecinoSchema,
+} = require('../src/services/validation');
+const {
+  solicitarRutaGoogle,
+  resetDirectionsCircuitBreaker,
+} = require('../src/services/dispatchTracking');
 
 const myFunctions = {
   calculateDistance,
@@ -204,5 +214,85 @@ describe('Cloud Functions Utilities', () => {
     expect(myFunctions.esUnidadVisiblePublicamente({ ...valid, estado: 'FUERA_DE_SERVICIO' }, now)).toBe(false);
     expect(myFunctions.esUnidadVisiblePublicamente({ ...valid, latitud: 0, longitud: 0 }, now)).toBe(false);
     expect(myFunctions.esUnidadVisiblePublicamente({ ...valid, tipoServicio: 'PRIVADO' }, now)).toBe(false);
+  });
+
+  it('validates critical callable inputs strictly with Zod', () => {
+    const validEmergency = validateInput(crearEmergenciaVecinoSchema, {
+      deviceId: 'ABC-123',
+      tipo: 'policia',
+      latitud: -11.9765,
+      longitud: -76.7725,
+    });
+    expect(validEmergency).toEqual({
+      deviceId: 'abc-123',
+      tipo: 'POLICIA',
+      coaccion: false,
+      latitud: -11.9765,
+      longitud: -76.7725,
+    });
+
+    expect(() => validateInput(crearEmergenciaVecinoSchema, {
+      deviceId: 'abc-123',
+      tipo: 'POLICIA',
+      extraField: 'unexpected',
+    })).toThrow();
+
+    expect(() => validateInput(cambiarPinVecinoSchema, {
+      pinActual: '1234',
+      pinNuevo: '1234',
+    })).toThrow();
+
+    const validManage = validateInput(gestionarEmergenciaSchema, {
+      emergenciaId: 'em-1',
+      accion: 'ASIGNAR',
+      unidadId: 'unit-1',
+    });
+    expect(validManage.accion).toBe('ASIGNAR');
+  });
+
+  it('opens Google Directions circuit breaker after repeated failures and caches hits', async () => {
+    const originalFetch = globalThis.fetch;
+    process.env.GOOGLE_MAPS_SERVER_API_KEY = 'test-directions-key';
+    resetDirectionsCircuitBreaker();
+
+    let calls = 0;
+    globalThis.fetch = async () => {
+      calls += 1;
+      return { ok: false, status: 503 };
+    };
+
+    try {
+      const origin = { latitud: -11.97, longitud: -76.77 };
+      const dest = { latitud: -11.98, longitud: -76.76 };
+      await expect(solicitarRutaGoogle(origin, dest)).rejects.toThrow('Google Directions HTTP 503');
+      await expect(solicitarRutaGoogle(origin, dest)).rejects.toThrow('Google Directions HTTP 503');
+      await expect(solicitarRutaGoogle(origin, dest)).rejects.toThrow('Google Directions HTTP 503');
+      await expect(solicitarRutaGoogle(origin, dest)).rejects.toThrow('GOOGLE_DIRECTIONS_CIRCUIT_OPEN');
+      expect(calls).toBe(3);
+
+      resetDirectionsCircuitBreaker();
+      calls = 0;
+      globalThis.fetch = async () => {
+        calls += 1;
+        return {
+          ok: true,
+          json: async () => ({
+            status: 'OK',
+            routes: [{
+              overview_polyline: { points: '_p~iF~ps|U_ulLnnqC_mqNvxq`@' },
+              legs: [{ distance: { value: 500 }, duration: { value: 90 } }],
+            }],
+          }),
+        };
+      };
+
+      const first = await solicitarRutaGoogle(origin, dest);
+      const second = await solicitarRutaGoogle(origin, dest);
+      expect(first).toEqual(second);
+      expect(calls).toBe(1);
+    } finally {
+      globalThis.fetch = originalFetch;
+      resetDirectionsCircuitBreaker();
+    }
   });
 });

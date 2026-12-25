@@ -1,5 +1,6 @@
 const { onSchedule } = require('firebase-functions/v2/scheduler');
 const { db } = require('../config/firebase');
+const { logger, withRequestId } = require('../config/logger');
 const { clasificarAlertaSla } = require('../domain/sla');
 const { registrarAuditoria } = require('../services/audit');
 const { aplicarOperacionesEnLotes, fetchAllPaginated } = require('../services/firestoreHelpers');
@@ -9,15 +10,17 @@ exports.vigilarSlaOperativo = onSchedule({
     timeZone: 'America/Lima'
 }, async () => {
     const now = Date.now();
+    const meta = withRequestId({ scheduled: 'vigilarSlaOperativo' });
     const [emergenciasDocs, alertasActivasDocs] = await Promise.all([
         fetchAllPaginated(
-            db.collection('emergencias').where('estado', 'in', [
-                'PENDIENTE', 'PENDIENTE_SIN_UNIDAD', 'COACCION',
-                'DESPACHADA', 'EN_SITIO'
-            ]),
-            500
+            db.collection('emergencias')
+                .where('estado', 'in', [
+                    'PENDIENTE', 'PENDIENTE_SIN_UNIDAD', 'COACCION',
+                    'DESPACHADA', 'EN_SITIO'
+                ]),
+            200
         ),
-        fetchAllPaginated(db.collection('alertas_operativas').where('activa', '==', true), 500)
+        fetchAllPaginated(db.collection('alertas_operativas').where('activa', '==', true), 200)
     ]);
 
     const alertasActuales = new Map();
@@ -63,6 +66,7 @@ exports.vigilarSlaOperativo = onSchedule({
 
     if (operaciones.length > 0) {
         await aplicarOperacionesEnLotes(operaciones);
+        logger.info('Vigilancia SLA ejecutada', { ...meta, activadas, resueltas });
         await registrarAuditoria('VIGILANCIA_SLA', 'system', null,
             `Activadas: ${activadas} | Resueltas: ${resueltas}`);
     }

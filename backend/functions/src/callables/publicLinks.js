@@ -6,14 +6,16 @@ const { esUnidadVisiblePublicamente } = require('../domain/publicTracking');
 const { registrarAuditoria } = require('../services/audit');
 const { exigirAdministradorActivo } = require('../services/authGuards');
 const { fetchAllPaginated } = require('../services/firestoreHelpers');
+const {
+    validateInput,
+    obtenerUnidadesPublicasSchema,
+    gestionarEnlacePublicoSchema,
+} = require('../services/validation');
 
 let publicUnitsCache = { expiresAtMs: 0, payload: null };
 
 exports.obtenerUnidadesPublicas = onCall({ enforceAppCheck: ENFORCE_WEB_APP_CHECK }, async (request) => {
-    const token = String(request.data?.token || '').trim();
-    if (token.length < 10 || token.length > 128) {
-        throw new HttpsError('invalid-argument', 'El enlace público no es válido.');
-    }
+    const { token } = validateInput(obtenerUnidadesPublicasSchema, request.data);
 
     const enlaceSnap = await db.collection('enlaces_publicos').doc(token).get();
     if (!enlaceSnap.exists) {
@@ -62,7 +64,7 @@ exports.obtenerUnidadesPublicas = onCall({ enforceAppCheck: ENFORCE_WEB_APP_CHEC
 
 exports.gestionarEnlacePublico = onCall({ enforceAppCheck: ENFORCE_WEB_APP_CHECK }, async (request) => {
     await exigirAdministradorActivo(request, 'Solo C3-DIOS puede administrar enlaces públicos.');
-    const accion = String(request.data?.accion || '').trim().toUpperCase();
+    const { accion, token: rawToken } = validateInput(gestionarEnlacePublicoSchema, request.data);
 
     if (accion === 'CREAR') {
         const token = crypto.randomBytes(24).toString('hex');
@@ -95,7 +97,7 @@ exports.gestionarEnlacePublico = onCall({ enforceAppCheck: ENFORCE_WEB_APP_CHECK
     }
 
     if (accion === 'REVOCAR') {
-        const token = String(request.data?.token || '').trim();
+        const token = String(rawToken || '').trim();
         if (token.length < 10 || token.length > 128) {
             throw new HttpsError('invalid-argument', 'El token no es válido.');
         }
