@@ -1,5 +1,6 @@
 import { Fragment, type ReactNode } from 'react';
-import { Menu, MenuButton, MenuItems, MenuItem, MenuSeparator, Transition } from '@headlessui/react';
+import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
+import { cn } from '../../lib/utils';
 
 export interface C3MenuItemConfig {
   label: string;
@@ -18,43 +19,73 @@ interface C3MenuProps {
   anchor?: 'bottom end' | 'bottom start' | 'top end' | 'top start';
 }
 
-/**
- * C3Menu — Dropdown de acciones construido sobre Headless UI Menu.
- */
-export const C3Menu = ({ trigger, triggerAriaLabel, items, anchor = 'bottom end' }: C3MenuProps) => {
-  return (
-    <Menu as="div" className="c3-menu-root">
-      <MenuButton type="button" className="c3-menu-trigger" aria-label={triggerAriaLabel}>
-        {trigger}
-      </MenuButton>
+const ANCHOR_MAP: Record<
+  NonNullable<C3MenuProps['anchor']>,
+  { side: 'top' | 'bottom'; align: 'start' | 'end' }
+> = {
+  'bottom end': { side: 'bottom', align: 'end' },
+  'bottom start': { side: 'bottom', align: 'start' },
+  'top end': { side: 'top', align: 'end' },
+  'top start': { side: 'top', align: 'start' },
+};
 
-      <Transition
-        enter="c3-menu-enter"
-        enterFrom="c3-menu-enter-from"
-        enterTo="c3-menu-enter-to"
-        leave="c3-menu-leave"
-        leaveFrom="c3-menu-leave-from"
-        leaveTo="c3-menu-leave-to"
-      >
-        <MenuItems className="c3-menu-items" anchor={anchor}>
+/**
+ * C3Menu — Dropdown de acciones construido sobre Radix UI DropdownMenu.
+ */
+export const C3Menu = ({
+  trigger,
+  triggerAriaLabel,
+  items,
+  anchor = 'bottom end',
+}: C3MenuProps) => {
+  const { side, align } = ANCHOR_MAP[anchor];
+
+  return (
+    <DropdownMenu.Root>
+      <DropdownMenu.Trigger asChild>
+        <button
+          type="button"
+          className="c3-menu-trigger inline-flex items-center justify-center rounded-xl transition cursor-pointer"
+          aria-label={triggerAriaLabel}
+        >
+          {trigger}
+        </button>
+      </DropdownMenu.Trigger>
+
+      <DropdownMenu.Portal>
+        <DropdownMenu.Content
+          side={side}
+          align={align}
+          sideOffset={8}
+          className="z-[9600] min-w-[200px] rounded-xl border border-c3-border bg-c3-surface p-1.5 text-c3-text shadow-xl outline-none"
+        >
           {items.map((item, idx) => (
             <Fragment key={`${item.label}-${idx}`}>
-              {item.dividerBefore && <MenuSeparator className="c3-menu-divider" />}
-              <MenuItem disabled={item.disabled}>
-                <button
-                  type="button"
-                  onClick={item.onClick}
-                  className={`c3-menu-item ${item.danger ? 'c3-menu-item--danger' : ''}`}
-                  disabled={item.disabled}
-                >
-                  {item.icon && <span className="c3-menu-item-icon" aria-hidden="true">{item.icon}</span>}
-                  {item.label}
-                </button>
-              </MenuItem>
+              {item.dividerBefore && (
+                <DropdownMenu.Separator className="my-1 h-px bg-c3-border" />
+              )}
+              <DropdownMenu.Item
+                disabled={item.disabled}
+                onSelect={() => item.onClick()}
+                className={cn(
+                  'flex w-full cursor-pointer select-none items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium outline-none transition',
+                  item.danger
+                    ? 'text-c3-danger-text data-[highlighted]:bg-c3-danger-bg'
+                    : 'text-c3-text data-[highlighted]:bg-c3-accent-soft/60',
+                  'data-[disabled]:pointer-events-none data-[disabled]:opacity-45'
+                )}
+              >
+                {item.icon && (
+                  <span className="shrink-0 opacity-85" aria-hidden="true">
+                    {item.icon}
+                  </span>
+                )}
+                <span>{item.label}</span>
+              </DropdownMenu.Item>
             </Fragment>
           ))}
-        </MenuItems>
-      </Transition>
-    </Menu>
+        </DropdownMenu.Content>
+      </DropdownMenu.Portal>
+    </DropdownMenu.Root>
   );
 };

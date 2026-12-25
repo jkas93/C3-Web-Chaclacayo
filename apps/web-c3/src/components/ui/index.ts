@@ -13,3 +13,11 @@ export { C3Combobox } from './C3Combobox';
 export type { C3ComboboxOption } from './C3Combobox';
 export { C3MetricCard } from './C3MetricCard';
 export { C3StatusBadge } from './C3StatusBadge';
+export { C3ServiceBadge } from './C3ServiceBadge';
+export {
+  getEstadoColor,
+  getEstadoBadgeClass,
+  getServiceCssColor,
+  renderServiceIcon,
+  formatDurationSeconds,
+} from './C3ServiceBadge.utils';

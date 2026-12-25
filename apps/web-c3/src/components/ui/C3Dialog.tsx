@@ -1,4 +1,5 @@
-import { Dialog, DialogBackdrop, DialogPanel, DialogTitle, Transition, TransitionChild } from '@headlessui/react';
+import * as Dialog from '@radix-ui/react-dialog';
+import { X } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 interface C3DialogProps {
@@ -11,36 +12,45 @@ interface C3DialogProps {
 }
 
 /**
- * C3Dialog — Modal accesible construido sobre Headless UI Dialog.
- * - Focus trap automático al abrir
- * - Cierre con Escape o click en backdrop
- * - Scroll lock en body
- * - Animación fade + scale con Transition
- * - Accesibilidad WAI-ARIA completa (role=dialog, aria-modal, aria-labelledby)
+ * C3Dialog — Modal accesible construido sobre Radix UI Dialog.
+ * Focus trap automático, Escape/backdrop close, scroll lock y estética C3.
  */
 export const C3Dialog = ({ open, onClose, title, children, maxWidth = '520px' }: C3DialogProps) => {
   return (
-    <Transition show={open}>
-      <Dialog onClose={onClose} className="c3-dialog-root">
-        {/* Backdrop */}
-        <TransitionChild>
-          <DialogBackdrop className="c3-dialog-backdrop" />
-        </TransitionChild>
-
-        {/* Centering wrapper */}
-        <div className="c3-dialog-outer">
-          <TransitionChild>
-            <DialogPanel className="c3-dialog-panel" style={{ maxWidth }}>
-              {title && (
-                <DialogTitle className="c3-dialog-title">
+    <Dialog.Root
+      open={open}
+      onOpenChange={isOpen => {
+        if (!isOpen) onClose();
+      }}
+    >
+      <Dialog.Portal>
+        <Dialog.Overlay className="fixed inset-0 z-[9000] bg-slate-950/60 backdrop-blur-[3px] transition-opacity duration-200" />
+        <div className="fixed inset-0 z-[9001] flex items-center justify-center overflow-y-auto p-4">
+          <Dialog.Content
+            aria-describedby={undefined}
+            className="c3-dialog-panel relative w-full max-h-[90vh] overflow-y-auto rounded-2xl border border-c3-border bg-c3-surface p-6 text-c3-text shadow-2xl outline-none"
+            style={{ maxWidth }}
+          >
+            <div className={title ? 'mb-4 flex items-center justify-between gap-3 border-b border-c3-border pb-3' : 'mb-2 flex justify-end'}>
+              {title ? (
+                <Dialog.Title className="m-0 text-lg font-bold tracking-tight text-c3-text">
                   {title}
-                </DialogTitle>
+                </Dialog.Title>
+              ) : (
+                <Dialog.Title className="sr-only">Ventana de diálogo</Dialog.Title>
               )}
-              {children}
-            </DialogPanel>
-          </TransitionChild>
+              <Dialog.Close
+                type="button"
+                aria-label="Cerrar ventana"
+                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-transparent text-c3-text-muted transition hover:border-c3-border hover:bg-c3-surface-subtle hover:text-c3-text"
+              >
+                <X size={16} aria-hidden="true" />
+              </Dialog.Close>
+            </div>
+            {children}
+          </Dialog.Content>
         </div>
-      </Dialog>
-    </Transition>
+      </Dialog.Portal>
+    </Dialog.Root>
   );
 };

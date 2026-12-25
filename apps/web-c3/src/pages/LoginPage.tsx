@@ -1,16 +1,16 @@
 import { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { Transition } from '@headlessui/react';
+import { LazyMotion, domAnimation, m } from 'motion/react';
+import { ArrowRight, Eye, EyeOff, Loader2, Lock, Mail } from 'lucide-react';
 
 export const LoginPage = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  const [formVisible] = useState(true); // Para activar la transición de entrada
   const { login } = useAuth();
 
-  // A5: Mensajes de error diferenciados por tipo
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
@@ -42,164 +42,147 @@ export const LoginPage = () => {
   };
 
   return (
-    <div style={{
-      height: '100vh',
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      background: 'linear-gradient(135deg, var(--c3-primary, #0B2046) 0%, var(--c3-primary-light, #1a3a6a) 100%)',
-      position: 'relative',
-      overflow: 'hidden'
-    }}>
-      {/* Decorative background elements */}
-      <div style={{
-        position: 'absolute', top: '-10%', left: '-5%', width: '40vw', height: '40vw',
-        background: 'radial-gradient(circle, rgba(100,181,246,0.15) 0%, rgba(0,0,0,0) 70%)',
-        borderRadius: '50%'
-      }} />
-      <div style={{
-        position: 'absolute', bottom: '-20%', right: '-10%', width: '60vw', height: '60vw',
-        background: 'radial-gradient(circle, rgba(100,181,246,0.1) 0%, rgba(0,0,0,0) 70%)',
-        borderRadius: '50%'
-      }} />
+    <LazyMotion features={domAnimation}>
+      <div className="min-h-screen w-full grid grid-cols-1 md:grid-cols-[1.35fr_1fr] bg-white">
+        {/* Panel izquierdo: Fotografía editorial institucional */}
+        <div className="relative hidden md:block overflow-hidden bg-neutral-950">
+          <img
+            src="/login-hero.jpg"
+            alt="Centro de Comando y Control C3 Chaclacayo"
+            className="absolute inset-0 h-full w-full object-cover object-center"
+          />
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-black/25" />
+        </div>
 
-      {/* Formulario con animación Headless UI Transition */}
-      <Transition
-        show={formVisible}
-        appear
-        enter="c3-tr-fadeSlideUp-enter"
-        enterFrom="c3-tr-fadeSlideUp-enter-from"
-        enterTo="c3-tr-fadeSlideUp-enter-to"
-        leave="c3-tr-fadeSlideUp-leave"
-        leaveFrom="c3-tr-fadeSlideUp-leave-from"
-        leaveTo="c3-tr-fadeSlideUp-leave-to"
-      >
-        <form
-          onSubmit={handleSubmit}
-          aria-label="Formulario de inicio de sesión"
-          style={{
-            background: 'rgba(255, 255, 255, 0.95)',
-            backdropFilter: 'blur(10px)',
-            padding: '48px',
-            borderRadius: 'var(--c3-radius-xl, 16px)',
-            boxShadow: '0 8px 32px rgba(0, 0, 0, 0.2)',
-            width: '400px',
-            maxWidth: '90vw',
-            border: '1px solid rgba(255, 255, 255, 0.2)',
-            position: 'relative',
-            zIndex: 1
-          }}
-        >
-          <div style={{ textAlign: 'center', marginBottom: '24px' }}>
-            <img
-              src="/c3_logo.png"
-              alt="C3 Chaclacayo Logo"
-              style={{ width: '80px', height: 'auto', marginBottom: '16px' }}
-            />
-            <h1 style={{ margin: '0 0 8px 0', color: 'var(--c3-primary, #0B2046)', fontSize: '1.8rem' }}>
-              C3 Chaclacayo
-            </h1>
-            <p style={{ margin: 0, color: 'var(--c3-text-secondary)', fontSize: '0.9rem' }}>
-              Centro de Comando y Control
-            </p>
-          </div>
-
-          {/* Error — con Transition de Headless UI para entrada/salida suave */}
-          <Transition
-            show={!!error}
-            enter="c3-tr-slideDown-enter"
-            enterFrom="c3-tr-slideDown-enter-from"
-            enterTo="c3-tr-slideDown-enter-to"
-            leave="c3-tr-slideDown-leave"
-            leaveFrom="c3-tr-slideDown-leave-from"
-            leaveTo="c3-tr-slideDown-leave-to"
+        {/* Panel derecho: Formulario limpio centrado sobre fondo blanco */}
+        <div className="flex min-h-screen flex-col items-center justify-center bg-white px-6 py-10 sm:px-12">
+          <m.div
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.35, ease: 'easeOut' }}
+            className="w-full max-w-[360px]"
           >
-            <div
-              role="alert"
-              aria-live="assertive"
-              style={{
-                background: 'var(--c3-danger-bg)',
-                color: 'var(--c3-danger-text)',
-                padding: '12px',
-                borderRadius: 'var(--c3-radius-md)',
-                marginBottom: '16px',
-                fontSize: '0.85rem',
-                textAlign: 'center',
-                border: '1px solid var(--c3-danger)'
-              }}
-            >
-              {error}
+            {/* Logo + Marca institucional */}
+            <div className="flex flex-col items-center text-center">
+              <img
+                src="/c3_logo.svg"
+                alt="C3 Chaclacayo Logo"
+                className="h-14 w-14 object-contain"
+              />
+              <p className="mt-3 text-2xl font-extrabold tracking-tight text-slate-900">
+                C3 <span className="text-[#1860A8]">CHACLACAYO</span>
+              </p>
+              <h1 className="mt-4 text-xl font-bold text-slate-900">
+                Iniciar Sesión
+              </h1>
+              <p className="mt-1 text-xs text-slate-500">
+                Ingresa con tu usuario institucional de la Central C3.
+              </p>
             </div>
-          </Transition>
 
-          <div className="form-group">
-            <label htmlFor="email-input" className="form-label">
-              Correo institucional
-            </label>
-            <input
-              id="email-input"
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="operador@chaclacayo.gob.pe"
-              required
-              className="form-input"
-              autoComplete="email"
-              aria-required="true"
-              style={{ backgroundColor: 'rgba(255, 255, 255, 0.8)' }}
-            />
-          </div>
+            <form
+              onSubmit={handleSubmit}
+              aria-label="Formulario de inicio de sesión"
+              className="mt-7 space-y-4"
+            >
+              {error && (
+                <div
+                  role="alert"
+                  aria-live="assertive"
+                  className="rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-700"
+                >
+                  {error}
+                </div>
+              )}
 
-          <div className="form-group" style={{ marginBottom: '32px' }}>
-            <label htmlFor="password-input" className="form-label">
-              Contraseña
-            </label>
-            <input
-              id="password-input"
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="••••••••"
-              required
-              className="form-input"
-              autoComplete="current-password"
-              aria-required="true"
-              style={{ backgroundColor: 'rgba(255, 255, 255, 0.8)' }}
-            />
-          </div>
+              {/* Campo Correo */}
+              <div>
+                <label
+                  htmlFor="email-input"
+                  className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-slate-700"
+                >
+                  Correo institucional
+                </label>
+                <div className="flex items-center gap-2.5 rounded-lg border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 transition-all focus-within:border-[#1860A8] focus-within:bg-white focus-within:ring-2 focus-within:ring-[#1860A8]/15">
+                  <Mail className="h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
+                  <input
+                    id="email-input"
+                    type="email"
+                    placeholder="operador@chaclacayo.gob.pe"
+                    value={email}
+                    onChange={e => setEmail(e.target.value)}
+                    className="w-full bg-transparent text-sm text-slate-900 outline-none placeholder:text-slate-400"
+                    autoComplete="email"
+                    aria-required="true"
+                    required
+                    disabled={loading}
+                  />
+                </div>
+              </div>
 
-          <button
-            id="login-button"
-            type="submit"
-            disabled={loading}
-            className="btn btn--primary"
-            aria-busy={loading}
-            style={{
-              width: '100%',
-              padding: '14px',
-              fontSize: '1rem',
-              letterSpacing: '1px',
-              opacity: loading ? 0.7 : 1,
-              boxShadow: '0 4px 12px rgba(11, 32, 70, 0.3)',
-              transition: 'all 0.3s ease'
-            }}
-            onMouseOver={(e) => {
-              if (!loading) e.currentTarget.style.transform = 'translateY(-2px)';
-            }}
-            onMouseOut={(e) => {
-              if (!loading) e.currentTarget.style.transform = 'translateY(0)';
-            }}
-          >
-            {loading ? 'VERIFICANDO...' : 'ACCEDER AL PANEL'}
-          </button>
+              {/* Campo Contraseña */}
+              <div>
+                <label
+                  htmlFor="password-input"
+                  className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-slate-700"
+                >
+                  Contraseña
+                </label>
+                <div className="flex items-center gap-2.5 rounded-lg border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 transition-all focus-within:border-[#1860A8] focus-within:bg-white focus-within:ring-2 focus-within:ring-[#1860A8]/15">
+                  <Lock className="h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
+                  <input
+                    id="password-input"
+                    type={showPassword ? 'text' : 'password'}
+                    placeholder="••••••••"
+                    value={password}
+                    onChange={e => setPassword(e.target.value)}
+                    className="w-full bg-transparent text-sm text-slate-900 outline-none placeholder:text-slate-400"
+                    autoComplete="current-password"
+                    aria-required="true"
+                    required
+                    disabled={loading}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(prev => !prev)}
+                    className="text-slate-400 transition-colors hover:text-[#1860A8] cursor-pointer"
+                    disabled={loading}
+                    aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+                  >
+                    {showPassword ? <EyeOff size={16} aria-hidden="true" /> : <Eye size={16} aria-hidden="true" />}
+                  </button>
+                </div>
+              </div>
 
-          <div style={{ textAlign: 'center', marginTop: '24px' }}>
-            <p style={{ fontSize: '0.75rem', color: 'var(--c3-text-muted)', margin: 0 }}>
-              Programa C3 — Chaclacayo &copy; 2026
-            </p>
-          </div>
-        </form>
-      </Transition>
-    </div>
+              {/* Botón Iniciar Sesión */}
+              <button
+                id="login-button"
+                type="submit"
+                disabled={loading}
+                aria-busy={loading}
+                className="mt-2 flex w-full items-center justify-center gap-2 rounded-lg bg-[#1860A8] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-all hover:bg-[#124C88] active:scale-[0.99] disabled:opacity-60 cursor-pointer"
+              >
+                {loading ? (
+                  <Loader2 className="animate-spin" size={18} aria-hidden="true" />
+                ) : (
+                  <>
+                    <span>Iniciar Sesión</span>
+                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  </>
+                )}
+              </button>
+            </form>
+
+            {/* Pie institucional */}
+            <div className="mt-7 space-y-2 text-center text-[11px] leading-relaxed text-slate-400">
+              <p className="m-0">
+                ¿Problemas para acceder? Solicita soporte en la Central C3 — Municipalidad de Chaclacayo.
+              </p>
+              <p className="m-0">© 2026 C3 Chaclacayo · Centro de Comando y Control</p>
+            </div>
+          </m.div>
+        </div>
+      </div>
+    </LazyMotion>
   );
 };

@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none">
+  <!-- North-facing Peruvian SAMU 106 Ambulance (0 deg = UP) -->
+  <ellipse cx="24" cy="25" rx="12" ry="19.5" fill="#081A35" fill-opacity="0.22" />
+  <rect x="13.5" y="5" width="21" height="38" rx="5.5" fill="#FFFFFF" stroke="#0B2046" stroke-width="1.8" />
+  <!-- Teal SAMU hood trim & side stripes -->
+  <path d="M14.4 9.5C14.4 7.2 16.4 5.9 19 5.9H29C31.6 5.9 33.6 7.2 33.6 9.5V12H14.4V9.5Z" fill="#0F8B8D" />
+  <rect x="13.8" y="20" width="2.2" height="20" rx="1" fill="#0F8B8D" />
+  <rect x="32" y="20" width="2.2" height="20" rx="1" fill="#0F8B8D" />
+  <!-- Headlights -->
+  <rect x="16" y="6.4" width="4" height="2" rx="1" fill="#E6F7F7" />
+  <rect x="28" y="6.4" width="4" height="2" rx="1" fill="#E6F7F7" />
+  <!-- Cab windshield -->
+  <path d="M16.5 12.2H31.5L30.2 17.5H17.8L16.5 12.2Z" fill="#152033" />
+  <!-- Emergency lightbar -->
+  <rect x="17" y="18.2" width="14" height="2.8" rx="1.4" fill="#18C7E8" />
+  <rect x="21.5" y="18.2" width="5" height="2.8" fill="#FFFFFF" />
+  <!-- Medical roof cross -->
+  <rect x="22" y="24" width="4" height="12" rx="1" fill="#0F8B8D" />
+  <rect x="18" y="28" width="12" height="4" rx="1" fill="#0F8B8D" />
+</svg>

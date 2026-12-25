@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { httpsCallable } from 'firebase/functions';
 import { collection, onSnapshot, query, where } from 'firebase/firestore';
 import { db, functions } from '../services/firebase';
+import { Copy, Globe, Link2Off } from 'lucide-react';
 import { C3Dialog } from './ui';
 import { useToast } from './ToastProvider';
 import { getFriendlyErrorMessage } from '../core/errorUtils';
@@ -21,13 +22,14 @@ export const PublicLinkManager = ({ rol }: { rol: string | null }) => {
       snapshot => {
         if (expiryTimer) window.clearTimeout(expiryTimer);
         const now = Date.now();
-        const vigente = snapshot.docs
-          .map(document => ({
-            id: document.id,
-            expiresAtMs: Number(document.data().expiresAtMs || 0),
-          }))
-          .filter(enlace => Number.isFinite(enlace.expiresAtMs) && enlace.expiresAtMs > now)
-          .sort((a, b) => b.expiresAtMs - a.expiresAtMs)[0] ?? null;
+        const vigente =
+          snapshot.docs
+            .map(document => ({
+              id: document.id,
+              expiresAtMs: Number(document.data().expiresAtMs || 0),
+            }))
+            .filter(enlace => Number.isFinite(enlace.expiresAtMs) && enlace.expiresAtMs > now)
+            .sort((a, b) => b.expiresAtMs - a.expiresAtMs)[0] ?? null;
         setActiveLink(vigente);
         if (vigente) {
           const delay = Math.min(vigente.expiresAtMs - now + 100, 2_147_483_647);
@@ -92,25 +94,33 @@ export const PublicLinkManager = ({ rol }: { rol: string | null }) => {
 
   return (
     <>
-      <div className="c3-public-link-card">
-        <div>
-          <h2 style={{ margin: '0 0 4px 0', fontSize: '1.1rem', color: '#1e293b' }}>
-            Mapa Público en Vivo
-          </h2>
-          <p style={{ margin: 0, fontSize: '0.85rem', color: '#64748b' }}>
-            {activeLink
-              ? `Enlace público activo hasta ${new Date(activeLink.expiresAtMs).toLocaleTimeString('es-PE', { timeZone: 'America/Lima' })}.`
-              : 'No hay ningún enlace público activo en este momento.'}
-          </p>
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-c3-border bg-c3-surface p-4 shadow-xs">
+        <div className="flex items-start gap-3">
+          <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-c3-accent-soft text-c3-navy-800 dark:text-c3-accent">
+            <Globe size={18} aria-hidden="true" />
+          </div>
+          <div>
+            <h2 className="m-0 mb-1 text-base font-bold text-c3-text">Mapa Público en Vivo</h2>
+            <p className="m-0 text-xs text-c3-text-secondary">
+              {activeLink
+                ? `Enlace público activo hasta ${new Date(activeLink.expiresAtMs).toLocaleTimeString('es-PE', { timeZone: 'America/Lima' })}.`
+                : 'No hay ningún enlace público activo en este momento.'}
+            </p>
+          </div>
         </div>
-        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+        <div className="flex flex-wrap gap-2">
           {activeLink ? (
             <>
-              <button type="button" onClick={handleCopy} className="btn" style={{ background: '#e0f2fe', color: '#0284c7', border: 'none', fontWeight: 600 }}>
-                Copiar URL
+              <button type="button" onClick={handleCopy} className="btn btn--ghost">
+                <Copy size={14} aria-hidden="true" /> Copiar URL
               </button>
-              <button type="button" onClick={() => setConfirmRevokeOpen(true)} className="btn btn--danger" disabled={busy}>
-                Caducar Enlace
+              <button
+                type="button"
+                onClick={() => setConfirmRevokeOpen(true)}
+                className="btn btn--danger"
+                disabled={busy}
+              >
+                <Link2Off size={14} aria-hidden="true" /> Caducar Enlace
               </button>
             </>
           ) : (
@@ -123,15 +133,23 @@ export const PublicLinkManager = ({ rol }: { rol: string | null }) => {
 
       <C3Dialog
         open={confirmRevokeOpen}
-        onClose={() => { if (!busy) setConfirmRevokeOpen(false); }}
+        onClose={() => {
+          if (!busy) setConfirmRevokeOpen(false);
+        }}
         title="Revocar enlace público"
         maxWidth="420px"
       >
-        <p style={{ marginTop: 0, color: 'var(--c3-text-secondary)' }}>
-          ¿Desea caducar el enlace público activo? Nadie podrá seguir viendo las unidades con esta URL.
+        <p className="mt-0 text-sm text-c3-text-secondary">
+          ¿Desea caducar el enlace público activo? Nadie podrá seguir viendo las unidades con esta
+          URL.
         </p>
-        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '1.25rem' }}>
-          <button type="button" className="btn btn--ghost" onClick={() => setConfirmRevokeOpen(false)} disabled={busy}>
+        <div className="mt-5 flex justify-end gap-2">
+          <button
+            type="button"
+            className="btn btn--ghost"
+            onClick={() => setConfirmRevokeOpen(false)}
+            disabled={busy}
+          >
             Cancelar
           </button>
           <button type="button" className="btn btn--danger" onClick={handleRevoke} disabled={busy}>

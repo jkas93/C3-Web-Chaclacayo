@@ -27,7 +27,7 @@ describe('LoginPage', () => {
       screen.getByLabelText('Contraseña'),
       'clave-segura-prueba',
     );
-    await user.click(screen.getByRole('button', { name: 'ACCEDER AL PANEL' }));
+    await user.click(screen.getByRole('button', { name: 'Iniciar Sesión' }));
 
     await waitFor(() =>
       expect(loginMock).toHaveBeenCalledWith(
@@ -49,7 +49,7 @@ describe('LoginPage', () => {
       'operador@example.test',
     );
     await user.type(screen.getByLabelText('Contraseña'), 'clave-incorrecta');
-    await user.click(screen.getByRole('button', { name: 'ACCEDER AL PANEL' }));
+    await user.click(screen.getByRole('button', { name: 'Iniciar Sesión' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Credenciales inválidas. Solo personal autorizado.',

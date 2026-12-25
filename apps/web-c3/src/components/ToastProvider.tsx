@@ -1,66 +1,52 @@
-import { createContext, useCallback, useContext, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useMemo } from 'react';
+import type { ReactNode } from 'react';
+import { Toaster, toast } from 'sonner';
 
-export type ToastVariant = 'info' | 'success' | 'error';
-
-interface ToastItem {
-  id: number;
-  message: string;
-  variant: ToastVariant;
-}
+type ToastVariant = 'info' | 'success' | 'error';
 
 interface ToastContextValue {
   showToast: (message: string, variant?: ToastVariant) => void;
 }
 
-const noopToast: ToastContextValue = {
-  showToast: () => {},
-};
-
-const ToastContext = createContext<ToastContextValue>(noopToast);
-
-// eslint-disable-next-line react-refresh/only-export-components
-export const useToast = () => useContext(ToastContext);
+const ToastContext = createContext<ToastContextValue | null>(null);
 
 export const ToastProvider = ({ children }: { children: ReactNode }) => {
-  const [toasts, setToasts] = useState<ToastItem[]>([]);
-
   const showToast = useCallback((message: string, variant: ToastVariant = 'info') => {
-    const id = Date.now() + Math.floor(Math.random() * 1000);
-    setToasts(prev => [...prev.slice(-3), { id, message, variant }]);
-    window.setTimeout(() => {
-      setToasts(prev => prev.filter(t => t.id !== id));
-    }, 4500);
+    if (variant === 'success') {
+      toast.success(message, { duration: 4000 });
+      return;
+    }
+    if (variant === 'error') {
+      toast.error(message, { duration: 5000 });
+      return;
+    }
+    toast.info(message, { duration: 4000 });
   }, []);
 
-  const dismiss = useCallback((id: number) => {
-    setToasts(prev => prev.filter(t => t.id !== id));
-  }, []);
+  const value = useMemo(() => ({ showToast }), [showToast]);
 
   return (
-    <ToastContext.Provider value={{ showToast }}>
+    <ToastContext.Provider value={value}>
       {children}
-      <div className="c3-toast-stack" aria-live="polite" aria-atomic="false">
-        {toasts.map(toast => (
-          <div key={toast.id} className={`toast toast--${toast.variant}`} role="status">
-            <span>{toast.message}</span>
-            <button
-              type="button"
-              onClick={() => dismiss(toast.id)}
-              aria-label="Cerrar notificación"
-              style={{
-                background: 'transparent',
-                border: 'none',
-                color: 'inherit',
-                marginLeft: '12px',
-                cursor: 'pointer',
-                fontWeight: 'bold',
-              }}
-            >
-              ×
-            </button>
-          </div>
-        ))}
-      </div>
+      <Toaster
+        position="bottom-right"
+        richColors
+        closeButton
+        expand
+        toastOptions={{
+          className:
+            '!rounded-xl !border !border-c3-border !bg-c3-surface !text-c3-text !shadow-lg !font-sans',
+        }}
+      />
     </ToastContext.Provider>
   );
+};
+
+// eslint-disable-next-line react-refresh/only-export-components
+export const useToast = (): ToastContextValue => {
+  const ctx = useContext(ToastContext);
+  if (!ctx) {
+    throw new Error('useToast must be used inside ToastProvider');
+  }
+  return ctx;
 };

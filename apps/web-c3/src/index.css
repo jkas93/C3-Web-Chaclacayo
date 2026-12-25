@@ -1,46 +1,101 @@
+@import "tailwindcss";
+@import "./App.css" layer(components);
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
 /* ================================================================
-   Web-C3 Design System — Tokens & Utilities
+   Web-C3 Design System — ICM 360 Inspired Navy & Clean Slate Tokens
    ================================================================ */
 
-/* --- CSS Custom Properties (Design Tokens) --- */
+@theme inline {
+  --font-sans: var(--c3-font);
+  --font-mono: var(--c3-font-mono);
+
+  --color-c3-navy-900: var(--c3-navy-900);
+  --color-c3-navy-800: var(--c3-navy-800);
+  --color-c3-navy-700: var(--c3-navy-700);
+  --color-c3-primary: var(--c3-primary);
+  --color-c3-primary-hover: var(--c3-primary-hover);
+  --color-c3-accent: var(--c3-accent);
+  --color-c3-accent-soft: var(--c3-accent-soft);
+
+  --color-c3-bg: var(--c3-bg);
+  --color-c3-bg-secondary: var(--c3-bg-secondary);
+  --color-c3-surface: var(--c3-surface);
+  --color-c3-surface-subtle: var(--c3-surface-subtle);
+  --color-c3-border: var(--c3-border);
+  --color-c3-border-strong: var(--c3-border-strong);
+
+  --color-c3-text: var(--c3-text);
+  --color-c3-text-secondary: var(--c3-text-secondary);
+  --color-c3-text-muted: var(--c3-text-muted);
+
+  --color-c3-danger: var(--c3-danger);
+  --color-c3-danger-bg: var(--c3-danger-bg);
+  --color-c3-danger-text: var(--c3-danger-text);
+  --color-c3-warning: var(--c3-warning);
+  --color-c3-warning-bg: var(--c3-warning-bg);
+  --color-c3-success: var(--c3-success);
+  --color-c3-success-bg: var(--c3-success-bg);
+  --color-c3-info: var(--c3-info);
+  --color-c3-coaction: var(--c3-coaction);
+  --color-c3-coaction-bg: var(--c3-coaction-bg);
+
+  --color-c3-police: var(--c3-service-police);
+  --color-c3-health: var(--c3-service-health);
+  --color-c3-fire: var(--c3-service-fire);
+}
+
+/* --- CSS Custom Properties (Aligned with icm360 Navy/Action Blue Palette) --- */
 :root {
-  /* C3 Civic Ops — shared ecosystem palette */
-  --c3-navy-900: #081a35;
-  --c3-navy-800: #0b2046;
-  --c3-navy-700: #173a67;
-  --c3-primary: var(--c3-navy-800);
-  --c3-primary-light: var(--c3-navy-700);
-  --c3-primary-hover: #12315a;
-  --c3-accent: #18c7e8;
-  --c3-accent-soft: #e4f9fd;
+  --c3-navy-900: #081a33;
+  --c3-navy-800: #0b2341;
+  --c3-navy-700: #153457;
+  --c3-primary: #0b2341;
+  --c3-primary-light: #153457;
+  --c3-primary-hover: #124c88;
+  --c3-accent: #1860a8;
+  --c3-accent-soft: #f0f7ff;
 
   /* Status Colors */
-  --c3-danger: #d92d3c;
-  --c3-danger-dark: #a91f2c;
-  --c3-danger-bg: #fff0f1;
-  --c3-danger-text: #b42331;
-  --c3-warning: #e49b24;
-  --c3-warning-dark: #b86f0a;
-  --c3-warning-bg: #fff8e8;
-  --c3-success: #2e8b57;
-  --c3-success-bg: #edf8f1;
-  --c3-info: #1b5daa;
-  --c3-coaction: #7a3db8;
-  --c3-service-police: #1b5daa;
-  --c3-service-health: #0f8b8d;
-  --c3-service-fire: #e56a1c;
+  --c3-danger: #dc2626;
+  --c3-danger-dark: #b91c1c;
+  --c3-danger-bg: #fef2f2;
+  --c3-danger-text: #be123c;
+  --c3-warning: #d97706;
+  --c3-warning-dark: #b45309;
+  --c3-warning-bg: #fffbeb;
+  --c3-success: #16a34a;
+  --c3-success-bg: #f0fdf4;
+  --c3-info: #1860a8;
+  --c3-coaction: #7c3aed;
+  --c3-coaction-dark: #5b21b6;
+  --c3-coaction-bg: #f5f3ff;
 
-  /* Neutrals */
-  --c3-bg: #f4f7fa;
-  --c3-bg-secondary: #eef2f6;
+  --c3-service-police: #1860a8;
+  --c3-service-health: #0d9488;
+  --c3-service-fire: #ea580c;
+
+  --c3-state-pending: #dc2626;
+  --c3-state-en-route: #d97706;
+  --c3-state-en-sitio: #0284c7;
+  --c3-state-escalada: #b45309;
+  --c3-state-success: #16a34a;
+  --c3-state-cancelled: #64748b;
+
+  /* Clean Neutrals */
+  --c3-bg: #f8fafc;
+  --c3-bg-secondary: #f1f5f9;
   --c3-surface: #ffffff;
   --c3-surface-subtle: #f8fafc;
-  --c3-border: #dce4ec;
-  --c3-border-strong: #c5d0dc;
-  --c3-text: #152033;
-  --c3-text-secondary: #5d6b7c;
-  --c3-text-muted: #718096;
-  --c3-text-disabled: #9aa7b5;
+  --c3-border: #e2e8f0;
+  --c3-border-strong: #cbd5e1;
+  --c3-text: #0f172a;
+  --c3-text-secondary: #475569;
+  --c3-text-muted: #64748b;
+  --c3-text-disabled: #94a3b8;
+  --c3-input-bg: #ffffff;
+  --c3-table-stripe: #fafbfd;
+  --c3-table-hover: #f1f5f9;
 
   /* Z-Index Scale */
   --z-base: 10;
@@ -53,7 +108,7 @@
   --z-popover: 9500;
 
   /* Typography */
-  --c3-font: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --c3-font: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --c3-font-mono: 'JetBrains Mono', 'Fira Code', Consolas, monospace;
 
   /* Spacing */
@@ -66,79 +121,124 @@
 
   /* Radii */
   --c3-radius-sm: 8px;
-  --c3-radius-md: 10px;
-  --c3-radius-lg: 12px;
-  --c3-radius-xl: 16px;
+  --c3-radius-md: 12px;
+  --c3-radius-lg: 16px;
+  --c3-radius-xl: 24px;
   --c3-radius-pill: 999px;
 
   /* Shadows */
-  --c3-shadow-sm: 0 1px 3px rgba(8, 26, 53, 0.08);
-  --c3-shadow-md: 0 8px 24px rgba(8, 26, 53, 0.10);
-  --c3-shadow-lg: 0 18px 48px rgba(8, 26, 53, 0.18);
+  --c3-shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04);
+  --c3-shadow-md: 0 4px 12px rgba(15, 23, 42, 0.06);
+  --c3-shadow-lg: 0 12px 32px rgba(15, 23, 42, 0.12);
 
   /* Sidebar */
-  --c3-sidebar-width: 264px;
-  --c3-sidebar-collapsed: 64px;
+  --c3-sidebar-width: 248px;
+  --c3-sidebar-collapsed: 68px;
 
   /* Transitions */
-  --c3-transition: 0.2s ease;
+  --c3-transition: 0.18s ease;
 }
 
-/* --- Reset & Base --- */
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
+/* Sala Nocturna mode — crisp slate dark mode */
+html[data-theme='dark'] {
+  color-scheme: dark;
+  --c3-bg: #081220;
+  --c3-bg-secondary: #0d1a2e;
+  --c3-surface: #101e33;
+  --c3-surface-subtle: #15253f;
+  --c3-border: #223552;
+  --c3-border-strong: #324b70;
+  --c3-text: #f1f5f9;
+  --c3-text-secondary: #cbd5e1;
+  --c3-text-muted: #94a3b8;
+  --c3-accent: #38bdf8;
+  --c3-accent-soft: rgba(56, 189, 248, 0.14);
+  --c3-input-bg: #15253f;
+  --c3-table-stripe: #122138;
+  --c3-table-hover: #1a2d4c;
+  --c3-danger-bg: rgba(220, 38, 38, 0.16);
+  --c3-danger-text: #fca5a5;
+  --c3-warning-bg: rgba(217, 119, 6, 0.16);
+  --c3-success-bg: rgba(22, 163, 74, 0.16);
+  --c3-coaction-bg: rgba(124, 58, 237, 0.2);
+  --c3-shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.3);
+  --c3-shadow-md: 0 6px 18px rgba(0, 0, 0, 0.4);
+  --c3-shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.55);
 }
 
-body {
-  margin: 0;
-  padding: 0;
-  font-family: var(--c3-font);
-  background-color: var(--c3-bg);
-  color: var(--c3-text);
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+.c3-tabular {
+  font-variant-numeric: tabular-nums;
 }
 
-button,
-input,
-select,
-textarea {
-  font: inherit;
+.sidebar-nav-scroll {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
 }
 
-button,
-a {
-  -webkit-tap-highlight-color: transparent;
+.sidebar-nav-scroll::-webkit-scrollbar {
+  display: none;
 }
 
-@media (prefers-reduced-motion: reduce) {
+/* --- Reset & Base (layered so Tailwind utilities always win) --- */
+@layer base {
   *,
   *::before,
   *::after {
-    scroll-behavior: auto !important;
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    box-sizing: border-box;
+  }
+
+  h1, h2, h3 {
+    text-wrap: balance;
+  }
+
+  body {
+    margin: 0;
+    padding: 0;
+    font-family: var(--c3-font);
+    background-color: var(--c3-bg);
+    color: var(--c3-text);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  button,
+  input,
+  select,
+  textarea {
+    font: inherit;
+  }
+
+  button,
+  a {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      scroll-behavior: auto !important;
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--c3-accent);
+    outline-offset: 2px;
+  }
+
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  select:focus-visible {
+    outline: 2px solid var(--c3-accent);
+    outline-offset: 2px;
   }
 }
 
-/* --- Focus visible for keyboard accessibility (A6) --- */
-:focus-visible {
-  outline: 3px solid var(--c3-accent);
-  outline-offset: 2px;
-}
-
-button:focus-visible,
-a:focus-visible,
-input:focus-visible,
-select:focus-visible {
-  outline: 3px solid var(--c3-accent);
-  outline-offset: 2px;
-}
-
-/* --- Skip Link (A6) --- */
+/* --- Skip Link --- */
 .skip-link {
   position: absolute;
   top: -100%;

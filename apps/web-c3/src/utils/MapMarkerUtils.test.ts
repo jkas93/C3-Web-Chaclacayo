@@ -7,9 +7,16 @@ describe('orientación de unidades', () => {
     expect(nearestBearing(1, 359)).toBe(-1);
     expect(nearestBearing(1081, 359)).toBe(1079);
   });
-  it('corrige el frente invertido del dibujo policial sin invertir ambulancia o bomberos', () => {
-    expect(getUnidadIcon('POLICIA', true).htmlContent).toContain('transform: rotate(180deg)');
-    expect(getUnidadIcon('SALUD', true).htmlContent).not.toContain('transform: rotate(180deg)');
-    expect(getUnidadIcon('BOMBEROS', true).htmlContent).not.toContain('transform: rotate(180deg)');
+  it('usa vectores peruanos orientados al norte en los tres servicios sin parches de rotación', () => {
+    const policeHtml = getUnidadIcon('POLICIA', true).htmlContent;
+    const healthHtml = getUnidadIcon('SALUD', true).htmlContent;
+    const fireHtml = getUnidadIcon('BOMBEROS', true).htmlContent;
+
+    expect(policeHtml).toContain('/vehicles/police.svg');
+    expect(healthHtml).toContain('/vehicles/health.svg');
+    expect(fireHtml).toContain('/vehicles/fire.svg');
+    expect(policeHtml).not.toContain('transform: rotate(180deg)');
+    expect(healthHtml).not.toContain('transform: rotate(180deg)');
+    expect(fireHtml).not.toContain('transform: rotate(180deg)');
   });
 });

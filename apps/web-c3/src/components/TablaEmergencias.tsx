@@ -1,27 +1,59 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useCallback } from 'react';
 import type { FormEvent } from 'react';
 import { useEmergencias } from '../hooks/useEmergencias';
 import { usePatrulleros } from '../hooks/usePatrulleros';
 import { useAuth } from '../context/AuthContext';
 import { httpsCallable } from 'firebase/functions';
 import { functions } from '../services/firebase';
-import { EstadoEmergencia, EstadoPatrullero, ESTADOS_EMERGENCIA_TERMINALES, SERVICIO_CONFIG } from '../types/enums';
+import {
+  EstadoEmergencia,
+  EstadoPatrullero,
+  ESTADOS_EMERGENCIA_TERMINALES,
+  SERVICIO_CONFIG,
+} from '../types/enums';
 import type { TipoEmergencia } from '../types/enums';
-import { C3Tabs, C3Listbox, C3Combobox, C3Dialog, C3StatusBadge } from './ui';
+import type { Emergencia } from '../types/Emergencia';
+import {
+  C3Tabs,
+  C3Listbox,
+  C3Combobox,
+  C3Dialog,
+  C3StatusBadge,
+  C3ServiceBadge,
+  getEstadoColor,
+} from './ui';
 import type { C3TabItem, C3ListboxOption } from './ui';
 import {
-  Ambulance, CheckCircle2, CircleSlash2, Flame, Inbox,
-  ShieldAlert, ShieldCheck, Volume2
+  ArrowUpDown,
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  CircleSlash2,
+  Inbox,
+  ShieldAlert,
+  Volume2,
 } from 'lucide-react';
 import { useToast } from './ToastProvider';
 import { getSafeMediaUrl } from '../core/urlUtils';
 import { getFriendlyErrorMessage } from '../core/errorUtils';
+import { flexRender } from '@tanstack/react-table';
+import {
+  useLegacyTable,
+  getCoreRowModel,
+  getSortedRowModel,
+  getPaginationRowModel,
+  type LegacyColumnDef,
+} from '@tanstack/react-table/legacy';
+import { cn } from '../lib/utils';
 
 const gestionarEmergencia = httpsCallable(functions, 'gestionarEmergencia');
 
 type OperacionEmergencia = 'RESOLVER' | 'CANCELAR' | 'ESCALAR';
 
-const OPERACION_CONFIG: Record<OperacionEmergencia, { titulo: string; etiqueta: string; ayuda: string }> = {
+const OPERACION_CONFIG: Record<
+  OperacionEmergencia,
+  { titulo: string; etiqueta: string; ayuda: string }
+> = {
   RESOLVER: {
     titulo: 'Resolver emergencia',
     etiqueta: 'Resultado de la atención',
@@ -39,70 +71,49 @@ const OPERACION_CONFIG: Record<OperacionEmergencia, { titulo: string; etiqueta: 
   },
 };
 
-const getEstadoColor = (estado: string) => {
-  switch (estado) {
-    case 'PENDIENTE':  return 'var(--c3-danger)';
-    case 'PENDIENTE_SIN_UNIDAD': return 'var(--c3-warning)';
-    case 'DESPACHADA': return 'var(--c3-info)';
-    case 'EN_SITIO':   return 'var(--c3-coaction)';
-    case 'RESUELTA':   return 'var(--c3-success)';
-    case 'COACCION':   return 'var(--c3-coaction)';
-    case 'CANCELADA':  return 'var(--c3-text-muted)';
-    case 'ESCALADA':   return 'var(--c3-coaction)';
-    default:           return 'var(--c3-text-secondary)';
-  }
-};
-
-// Badge de tipo de servicio
-const TipoBadge = ({ tipo }: { tipo: string }) => {
-  const cfg = SERVICIO_CONFIG[tipo as TipoEmergencia];
-  if (!cfg) return <span className="c3-service-badge">{tipo}</span>;
-  const icon = tipo === 'BOMBEROS'
-    ? <Flame size={15} aria-hidden="true" />
-    : tipo === 'SALUD'
-      ? <Ambulance size={15} aria-hidden="true" />
-      : <ShieldCheck size={15} aria-hidden="true" />;
-  const color = tipo === 'BOMBEROS'
-    ? 'var(--c3-service-fire)'
-    : tipo === 'SALUD'
-      ? 'var(--c3-service-health)'
-      : 'var(--c3-service-police)';
-  return (
-    <span className="c3-service-badge" style={{ '--service-color': color } as React.CSSProperties}>
-      {icon} {cfg.label}
-    </span>
-  );
-};
-
-// Definición de filtros de estado como tabs
-const FILTROS_KEYS = ['TODAS', 'PENDIENTE', 'PENDIENTE_SIN_UNIDAD', 'COACCION', 'DESPACHADA', 'EN_SITIO', 'ESCALADA', 'RESUELTA', 'CANCELADA'] as const;
-type FiltroKey = typeof FILTROS_KEYS[number];
+const FILTROS_KEYS = [
+  'TODAS',
+  'PENDIENTE',
+  'PENDIENTE_SIN_UNIDAD',
+  'COACCION',
+  'DESPACHADA',
+  'EN_SITIO',
+  'ESCALADA',
+  'RESUELTA',
+  'CANCELADA',
+] as const;
+type FiltroKey = (typeof FILTROS_KEYS)[number];
 
 const FILTRO_LABELS: Record<FiltroKey, string> = {
   PENDIENTE_SIN_UNIDAD: 'Sin unidad',
   ESCALADA: 'Escaladas',
-  TODAS:     'Todas',
+  TODAS: 'Todas',
   PENDIENTE: 'Pendientes',
-  COACCION:  'Coacción',
+  COACCION: 'Coacción',
   DESPACHADA: 'Despachadas',
-  EN_SITIO:  'En Sitio',
-  RESUELTA:  'Resueltas',
+  EN_SITIO: 'En Sitio',
+  RESUELTA: 'Resueltas',
   CANCELADA: 'Canceladas',
 };
 
-// Helpers
 const getPrioridadEstado = (estado: string, prioridad?: string, esCoaccion?: boolean) => {
   if (estado === 'RESUELTA') return 7;
   if (estado === 'CANCELADA') return 8;
   if (prioridad === 'P1' || esCoaccion || estado === 'COACCION') return 1;
   if (prioridad === 'P2') return 2;
   switch (estado) {
-    case 'PENDIENTE_SIN_UNIDAD': return 2;
-    case 'PENDIENTE':  return 3;
-    case 'ESCALADA':   return 4;
-    case 'DESPACHADA': return 5;
-    case 'EN_SITIO':   return 6;
-    default: return 99;
+    case 'PENDIENTE_SIN_UNIDAD':
+      return 2;
+    case 'PENDIENTE':
+      return 3;
+    case 'ESCALADA':
+      return 4;
+    case 'DESPACHADA':
+      return 5;
+    case 'EN_SITIO':
+      return 6;
+    default:
+      return 99;
   }
 };
 
@@ -117,6 +128,17 @@ const getRelativeTime = (ms: number) => {
   return new Date(ms).toLocaleDateString('es-PE');
 };
 
+const getNextAction = (estado: string): { label: string; nextEstado: string } | null => {
+  switch (estado) {
+    case 'DESPACHADA':
+      return { label: 'En Sitio', nextEstado: EstadoEmergencia.EN_SITIO };
+    case 'EN_SITIO':
+      return { label: 'Resolver', nextEstado: EstadoEmergencia.RESUELTA };
+    default:
+      return null;
+  }
+};
+
 export const TablaEmergencias = () => {
   const { rol } = useAuth();
   const { emergencias, loading, error: emergenciasError } = useEmergencias(rol);
@@ -125,36 +147,46 @@ export const TablaEmergencias = () => {
 
   const [filtroIndex, setFiltroIndex] = useState(0);
   const [searchValue, setSearchValue] = useState('');
-  const [operacion, setOperacion] = useState<{ emergenciaId: string; tipo: OperacionEmergencia } | null>(null);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [operacion, setOperacion] = useState<{
+    emergenciaId: string;
+    tipo: OperacionEmergencia;
+  } | null>(null);
   const [motivoOperacion, setMotivoOperacion] = useState('');
   const [esFalsaAlarma, setEsFalsaAlarma] = useState(false);
   const [operacionError, setOperacionError] = useState('');
   const [operacionEnCurso, setOperacionEnCurso] = useState(false);
 
-  const marcarEnSitio = async (emergenciaId: string) => {
-    try {
-      await gestionarEmergencia({ emergenciaId, accion: 'MARCAR_EN_SITIO' });
-      showToast('Unidad marcada en sitio.', 'success');
-    } catch (err) {
-      showToast(getFriendlyErrorMessage(err, 'No se pudo actualizar la emergencia.'), 'error');
-    }
-  };
+  const marcarEnSitio = useCallback(
+    async (emergenciaId: string) => {
+      try {
+        await gestionarEmergencia({ emergenciaId, accion: 'MARCAR_EN_SITIO' });
+        showToast('Unidad marcada en sitio.', 'success');
+      } catch (err) {
+        showToast(getFriendlyErrorMessage(err, 'No se pudo actualizar la emergencia.'), 'error');
+      }
+    },
+    [showToast]
+  );
 
-  const asignarManualmente = async (emergenciaId: string, unidadId: string) => {
-    try {
-      await gestionarEmergencia({ emergenciaId, accion: 'ASIGNAR', unidadId });
-      showToast('Unidad asignada correctamente.', 'success');
-    } catch (err) {
-      showToast(getFriendlyErrorMessage(err, 'No se pudo asignar la unidad.'), 'error');
-    }
-  };
+  const asignarManualmente = useCallback(
+    async (emergenciaId: string, unidadId: string) => {
+      try {
+        await gestionarEmergencia({ emergenciaId, accion: 'ASIGNAR', unidadId });
+        showToast('Unidad asignada correctamente.', 'success');
+      } catch (err) {
+        showToast(getFriendlyErrorMessage(err, 'No se pudo asignar la unidad.'), 'error');
+      }
+    },
+    [showToast]
+  );
 
-  const abrirOperacion = (emergenciaId: string, tipo: OperacionEmergencia) => {
+  const abrirOperacion = useCallback((emergenciaId: string, tipo: OperacionEmergencia) => {
     setOperacion({ emergenciaId, tipo });
     setMotivoOperacion('');
     setEsFalsaAlarma(false);
     setOperacionError('');
-  };
+  }, []);
 
   const cerrarOperacion = () => {
     if (operacionEnCurso) return;
@@ -174,9 +206,8 @@ export const TablaEmergencias = () => {
       return;
     }
 
-    const accion = operacion.tipo === 'CANCELAR' && esFalsaAlarma
-      ? 'FALSA_ALARMA'
-      : operacion.tipo;
+    const accion =
+      operacion.tipo === 'CANCELAR' && esFalsaAlarma ? 'FALSA_ALARMA' : operacion.tipo;
 
     setOperacionEnCurso(true);
     setOperacionError('');
@@ -185,6 +216,7 @@ export const TablaEmergencias = () => {
       setOperacion(null);
       setMotivoOperacion('');
       setEsFalsaAlarma(false);
+      showToast('Operación registrada en auditoría.', 'success');
     } catch (err) {
       setOperacionError(getFriendlyErrorMessage(err, 'No se pudo completar la operación.'));
     } finally {
@@ -194,7 +226,6 @@ export const TablaEmergencias = () => {
 
   const filtroActivo: FiltroKey = FILTROS_KEYS[filtroIndex];
 
-  // Mapa de unidades para resolución de nombres
   const unidadMap = useMemo(() => {
     const map: Record<string, { nombre: string; tipoServicio: string }> = {};
     patrulleros.forEach(p => {
@@ -203,7 +234,6 @@ export const TablaEmergencias = () => {
     return map;
   }, [patrulleros]);
 
-  // Opciones del combobox de búsqueda: vecinos únicos de las emergencias
   const searchOptions = useMemo(() => {
     const seen = new Set<string>();
     const opts: { value: string; label: string; subLabel?: string }[] = [];
@@ -220,7 +250,6 @@ export const TablaEmergencias = () => {
     return opts;
   }, [emergencias]);
 
-  // Aplicar filtro, búsqueda y ordenamiento
   const emergenciasFiltradas = useMemo(() => {
     let result = emergencias;
 
@@ -228,13 +257,14 @@ export const TablaEmergencias = () => {
       result = result.filter(e => e.estado === filtroActivo);
     }
 
-    if (searchValue.trim() !== '') {
-      const term = searchValue.toLowerCase();
-      result = result.filter(e =>
-        (e.vecinoNombre && e.vecinoNombre.toLowerCase().includes(term)) ||
-        (e.vecinoDni && e.vecinoDni.includes(term)) ||
-        (e.vecinoId && e.vecinoId.toLowerCase().includes(term)) ||
-        e.id.toLowerCase().includes(term)
+    const activeSearch = (searchValue || searchQuery).trim().toLowerCase();
+    if (activeSearch !== '') {
+      result = result.filter(
+        e =>
+          (e.vecinoNombre && e.vecinoNombre.toLowerCase().includes(activeSearch)) ||
+          (e.vecinoDni && e.vecinoDni.includes(activeSearch)) ||
+          (e.vecinoId && e.vecinoId.toLowerCase().includes(activeSearch)) ||
+          e.id.toLowerCase().includes(activeSearch)
       );
     }
 
@@ -244,76 +274,332 @@ export const TablaEmergencias = () => {
       if (pA !== pB) return pA - pB;
       return b.timestampMs - a.timestampMs;
     });
-  }, [emergencias, filtroActivo, searchValue]);
+  }, [emergencias, filtroActivo, searchValue, searchQuery]);
 
-  // Construir tabs dinámicos con conteo
   const tabs: C3TabItem[] = FILTROS_KEYS.map(key => ({
     key,
     label: FILTRO_LABELS[key],
-    count: key === 'TODAS'
-      ? emergencias.length
-      : emergencias.filter(e => e.estado === key).length,
+    count:
+      key === 'TODAS' ? emergencias.length : emergencias.filter(e => e.estado === key).length,
   }));
 
-  if (loading) return (
-    <div style={{ padding: '20px' }}>
-      <div style={{ display: 'flex', gap: '8px', marginBottom: '16px' }}>
-        {[1, 2, 3, 4, 5].map(i => <div key={i} className="c3-skeleton-pill" />)}
-      </div>
-      <table className="data-table" style={{ opacity: 0.5 }}>
-        <thead><tr><th>ID</th><th>Servicio</th><th>Estado</th><th>Vecino</th><th>Unidad</th><th>Fecha</th></tr></thead>
-        <tbody>
-          {[1, 2, 3, 4, 5].map(i => (
-            <tr key={i}>
-              <td colSpan={6}><div className="c3-skeleton-row" /></td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+  const columns = useMemo<LegacyColumnDef<Emergencia>[]>(
+    () => [
+      {
+        accessorKey: 'id',
+        header: 'ID',
+        cell: ({ row }) => (
+          <span className="c3-tabular font-mono text-xs text-c3-text-muted">
+            {row.original.id.substring(0, 8)}...
+          </span>
+        ),
+      },
+      {
+        accessorKey: 'tipo',
+        header: 'Servicio',
+        cell: ({ row }) => {
+          const e = row.original;
+          return (
+            <div>
+              <C3ServiceBadge tipo={e.tipo} />
+              {e.prioridad && (
+                <span
+                  className={cn(
+                    'mt-1 block text-[11px] font-extrabold',
+                    e.prioridad === 'P1'
+                      ? 'text-c3-danger-text'
+                      : 'text-amber-600 dark:text-amber-400'
+                  )}
+                >
+                  {e.prioridad} {e.requiereEscalamiento ? '• ESCALAR AHORA' : ''}
+                </span>
+              )}
+              {e.estado === EstadoEmergencia.COACCION && (
+                <span className="mt-1 inline-flex items-center gap-1 text-[11px] font-extrabold text-c3-coaction">
+                  <ShieldAlert size={12} aria-hidden="true" /> COACCIÓN
+                </span>
+              )}
+            </div>
+          );
+        },
+      },
+      {
+        accessorKey: 'estado',
+        header: 'Estado',
+        cell: ({ row }) => {
+          const e = row.original;
+          return (
+            <div>
+              <C3StatusBadge label={e.estado} color={getEstadoColor(e.estado)} />
+              {e.estado === 'DESPACHADA' && e.notificacionDespacho && (
+                <small
+                  role={e.notificacionDespacho === 'ERROR_ENVIO' ? 'alert' : undefined}
+                  className={cn(
+                    'mt-1 block text-[11px]',
+                    e.notificacionDespacho === 'ERROR_ENVIO'
+                      ? 'font-semibold text-c3-danger-text'
+                      : 'text-c3-text-muted'
+                  )}
+                >
+                  {e.notificacionDespacho === 'ERROR_ENVIO'
+                    ? 'No se pudo notificar. Central: contactar a la unidad.'
+                    : e.notificacionDespacho === 'PENDIENTE_ENVIO'
+                      ? 'Notificación pendiente; recepción no confirmada.'
+                      : 'Enviada a FCM; recepción no confirmada.'}
+                </small>
+              )}
+            </div>
+          );
+        },
+      },
+      {
+        id: 'vecino',
+        header: 'Vecino',
+        accessorFn: row =>
+          row.vecinoNombre
+            ? `${row.vecinoNombre}${row.vecinoDni ? ` (${row.vecinoDni})` : ''}`
+            : row.vecinoId?.substring(0, 10) || '—',
+        cell: info => (
+          <span className="text-sm font-medium text-c3-text">{String(info.getValue())}</span>
+        ),
+      },
+      {
+        id: 'unidad',
+        header: 'Unidad Asignada',
+        enableSorting: false,
+        cell: ({ row }) => {
+          const e = row.original;
+          const unidadInfo = e.patrullaAsignadaId ? unidadMap[e.patrullaAsignadaId] : null;
+          const unidadDisplay = unidadInfo ? unidadInfo.nombre : e.patrullaAsignadaId || '—';
+
+          if (
+            ['PENDIENTE', 'PENDIENTE_SIN_UNIDAD', 'COACCION'].includes(e.estado) &&
+            !e.patrullaAsignadaId
+          ) {
+            const unidadesCompatibles = patrulleros.filter(
+              p => p.estado === EstadoPatrullero.DISPONIBLE && p.tipoServicio === e.tipo
+            );
+            const tipoServicioLabel = SERVICIO_CONFIG[e.tipo as TipoEmergencia];
+            const listboxOptions: C3ListboxOption[] = unidadesCompatibles.map(p => ({
+              value: p.uid,
+              label: p.nombre,
+              description: '',
+            }));
+
+            return (
+              <div className="min-w-[170px]">
+                <C3Listbox
+                  value=""
+                  onChange={uid => {
+                    if (uid) void asignarManualmente(e.id, uid);
+                  }}
+                  options={listboxOptions}
+                  placeholder={
+                    unidadesCompatibles.length === 0
+                      ? `Sin unidades de ${tipoServicioLabel?.label ?? e.tipo}`
+                      : 'Asignar unidad...'
+                  }
+                  disabled={unidadesCompatibles.length === 0}
+                />
+              </div>
+            );
+          }
+
+          return <span className="text-xs font-medium text-c3-text-secondary">{unidadDisplay}</span>;
+        },
+      },
+      {
+        accessorKey: 'timestampMs',
+        header: 'Tiempo',
+        cell: ({ row }) => (
+          <span
+            className="text-xs text-c3-text-secondary"
+            title={new Date(row.original.timestampMs).toLocaleString('es-PE')}
+          >
+            {getRelativeTime(row.original.timestampMs)}
+          </span>
+        ),
+      },
+      {
+        id: 'coordenadas',
+        header: 'Coordenadas',
+        enableSorting: false,
+        cell: ({ row }) => {
+          const e = row.original;
+          return (
+            <span className="c3-tabular font-mono text-xs text-c3-text-muted">
+              {Number.isFinite(e.latitud) && Number.isFinite(e.longitud)
+                ? `${e.latitud.toFixed(4)}, ${e.longitud.toFixed(4)}`
+                : 'Sin GPS'}
+            </span>
+          );
+        },
+      },
+      {
+        id: 'audio',
+        header: 'Audio',
+        enableSorting: false,
+        cell: ({ row }) => {
+          const safeAudioUrl = getSafeMediaUrl(row.original.audioUrl);
+          return safeAudioUrl ? (
+            <a
+              href={safeAudioUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="c3-audio-link"
+              aria-label="Escuchar audio del incidente"
+            >
+              <Volume2 size={15} aria-hidden="true" /> Escuchar
+            </a>
+          ) : (
+            <span aria-label="Sin audio disponible" className="text-c3-text-disabled">
+              —
+            </span>
+          );
+        },
+      },
+      {
+        id: 'accion',
+        header: 'Acción',
+        enableSorting: false,
+        cell: ({ row }) => {
+          const e = row.original;
+          const nextAction = getNextAction(e.estado);
+          return (
+            <div className="flex flex-wrap items-center gap-1.5">
+              {nextAction ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (nextAction.nextEstado === EstadoEmergencia.EN_SITIO) {
+                      void marcarEnSitio(e.id);
+                    } else {
+                      abrirOperacion(e.id, 'RESOLVER');
+                    }
+                  }}
+                  className="rounded-lg border-none px-3 py-1.5 text-xs font-bold text-white shadow-xs transition hover:brightness-110 cursor-pointer"
+                  style={{ backgroundColor: getEstadoColor(nextAction.nextEstado) }}
+                >
+                  {nextAction.label}
+                </button>
+              ) : e.estado === 'RESUELTA' ? (
+                <CheckCircle2 color="var(--c3-success)" size={18} aria-label="Resuelta" />
+              ) : e.estado === 'CANCELADA' ? (
+                <CircleSlash2 color="var(--c3-text-muted)" size={18} aria-label="Cancelada" />
+              ) : null}
+
+              {[
+                'PENDIENTE',
+                'PENDIENTE_SIN_UNIDAD',
+                'COACCION',
+                'DESPACHADA',
+                'EN_SITIO',
+                'ESCALADA',
+              ].includes(e.estado) && (
+                <button
+                  type="button"
+                  onClick={() => abrirOperacion(e.id, 'CANCELAR')}
+                  className="btn btn--ghost btn--sm"
+                >
+                  Cancelar
+                </button>
+              )}
+              {['PENDIENTE', 'PENDIENTE_SIN_UNIDAD', 'COACCION'].includes(e.estado) &&
+                !e.patrullaAsignadaId && (
+                  <button
+                    type="button"
+                    onClick={() => abrirOperacion(e.id, 'ESCALAR')}
+                    className="btn btn--sm border border-amber-500/40 bg-c3-warning-bg text-amber-800 dark:text-amber-200"
+                  >
+                    Escalar
+                  </button>
+                )}
+            </div>
+          );
+        },
+      },
+    ],
+    [patrulleros, unidadMap, asignarManualmente, marcarEnSitio, abrirOperacion]
   );
 
-  const getNextAction = (estado: string): { label: string; nextEstado: string } | null => {
-    switch (estado) {
-      case 'DESPACHADA': return { label: 'En Sitio',  nextEstado: EstadoEmergencia.EN_SITIO };
-      case 'EN_SITIO':   return { label: 'Resolver',  nextEstado: EstadoEmergencia.RESUELTA };
-      default: return null;
-    }
-  };
+  const table = useLegacyTable({
+    data: emergenciasFiltradas,
+    columns,
+    getCoreRowModel: getCoreRowModel(),
+    getSortedRowModel: getSortedRowModel(),
+    getPaginationRowModel: getPaginationRowModel(),
+    initialState: {
+      pagination: {
+        pageIndex: 0,
+        pageSize: 25,
+      },
+    },
+  });
+
+  if (loading) {
+    return (
+      <div className="space-y-4 p-5">
+        <div className="flex flex-wrap gap-2">
+          {[1, 2, 3, 4, 5].map(i => (
+            <div key={i} className="c3-skeleton-pill" />
+          ))}
+        </div>
+        <div className="overflow-hidden rounded-2xl border border-c3-border bg-c3-surface">
+          <table className="data-table opacity-50">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Servicio</th>
+                <th>Estado</th>
+                <th>Vecino</th>
+                <th>Unidad</th>
+                <th>Fecha</th>
+              </tr>
+            </thead>
+            <tbody>
+              {[1, 2, 3, 4, 5].map(i => (
+                <tr key={i}>
+                  <td colSpan={6}>
+                    <div className="c3-skeleton-row" />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    );
+  }
 
   return (
-    <div
-      className="c3-incidents-table"
-      role="region"
-      aria-label="Tabla de emergencias"
-    >
+    <div className="c3-incidents-table space-y-4" role="region" aria-label="Tabla de emergencias">
       {emergenciasError && (
-        <div role="alert" style={{ background: '#FFEBEE', color: '#C62828', padding: '10px 14px', borderRadius: '6px', marginBottom: '12px' }}>
+        <div
+          role="alert"
+          className="rounded-xl border border-c3-danger bg-c3-danger-bg px-4 py-3 text-sm font-medium text-c3-danger-text"
+        >
           {emergenciasError}
         </div>
       )}
 
       {/* Barra de filtros (C3Tabs) + búsqueda (C3Combobox) */}
-      <div className="c3-table-toolbar">
+      <div className="c3-table-toolbar flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-c3-border bg-c3-surface p-3.5 shadow-xs">
+        <C3Tabs tabs={tabs} selectedIndex={filtroIndex} onChange={setFiltroIndex} filterMode />
 
-        {/* Filtros de estado → C3Tabs en filterMode */}
-        <C3Tabs
-          tabs={tabs}
-          selectedIndex={filtroIndex}
-          onChange={setFiltroIndex}
-          filterMode
-        />
-
-        {/* Búsqueda → C3Combobox */}
-        <div className="c3-table-search">
+        <div className="c3-table-search w-full sm:w-72">
           <C3Combobox
             value={searchValue}
-            onChange={setSearchValue}
+            onChange={val => {
+              setSearchValue(val);
+              if (!val) setSearchQuery('');
+            }}
+            onQueryChange={setSearchQuery}
             options={searchOptions}
             placeholder="Buscar vecino, DNI o ID..."
             filterFn={(query, opt) =>
               opt.label.toLowerCase().includes(query.toLowerCase()) ||
-              (opt.subLabel?.toLowerCase().includes(query.toLowerCase()) ?? false)
+              (opt.subLabel?.toLowerCase().includes(query.toLowerCase()) ?? false) ||
+              opt.value.toLowerCase().includes(query.toLowerCase())
             }
             displayValue={val => {
               const opt = searchOptions.find(o => o.value === val);
@@ -323,208 +609,105 @@ export const TablaEmergencias = () => {
         </div>
       </div>
 
-      <table className="data-table" aria-describedby="emergencias-caption">
-        <caption id="emergencias-caption" className="sr-only">
-          Registro de emergencias activas y resueltas del distrito de Chaclacayo
-        </caption>
-        <thead>
-          <tr>
-            <th scope="col">ID</th>
-            <th scope="col">Servicio</th>
-            <th scope="col">Estado</th>
-            <th scope="col">Vecino</th>
-            <th scope="col">Unidad Asignada</th>
-            <th scope="col">Tiempo</th>
-            <th scope="col">Coordenadas</th>
-            <th scope="col">Audio</th>
-            <th scope="col">Acción</th>
-          </tr>
-        </thead>
-        <tbody>
-          {emergenciasFiltradas.map((e, index) => {
-            const nextAction = getNextAction(e.estado);
-            const unidadInfo = e.patrullaAsignadaId ? unidadMap[e.patrullaAsignadaId] : null;
-            const unidadDisplay = unidadInfo 
-              ? `${unidadInfo.nombre}` 
-              : (e.patrullaAsignadaId || '—');
-            const vecinoDisplay = e.vecinoNombre
-              ? `${e.vecinoNombre}${e.vecinoDni ? ` (${e.vecinoDni})` : ''}`
-              : (e.vecinoId?.substring(0, 10) || '—');
+      <div className="overflow-hidden rounded-2xl border border-c3-border bg-c3-surface shadow-xs">
+        <div className="overflow-x-auto">
+          <table className="data-table w-full border-collapse" aria-describedby="emergencias-caption">
+            <caption id="emergencias-caption" className="sr-only">
+              Registro de emergencias activas y resueltas del distrito de Chaclacayo
+            </caption>
+            <thead>
+              {table.getHeaderGroups().map(headerGroup => (
+                <tr key={headerGroup.id}>
+                  {headerGroup.headers.map(header => (
+                    <th key={header.id} scope="col">
+                      {header.column.getCanSort() ? (
+                        <button
+                          type="button"
+                          onClick={header.column.getToggleSortingHandler()}
+                          className="inline-flex items-center gap-1 bg-transparent p-0 font-bold text-inherit cursor-pointer hover:text-c3-accent"
+                        >
+                          {flexRender(header.column.columnDef.header, header.getContext())}
+                          <ArrowUpDown size={13} className="opacity-60" aria-hidden="true" />
+                        </button>
+                      ) : (
+                        flexRender(header.column.columnDef.header, header.getContext())
+                      )}
+                    </th>
+                  ))}
+                </tr>
+              ))}
+            </thead>
+            <tbody>
+              {table.getRowModel().rows.map((row, index) => {
+                const e = row.original;
+                const isCriticalActive =
+                  !ESTADOS_EMERGENCIA_TERMINALES.includes(e.estado) &&
+                  (e.estado === EstadoEmergencia.COACCION ||
+                    e.esCoaccion === true ||
+                    e.prioridad === 'P1');
 
-            const unidadesCompatibles = patrulleros.filter(
-              p => p.estado === EstadoPatrullero.DISPONIBLE && p.tipoServicio === e.tipo
-            );
-            const tipoServicioLabel = SERVICIO_CONFIG[e.tipo as TipoEmergencia];
-
-            // Opciones del Listbox de asignación de unidad
-            const listboxOptions: C3ListboxOption[] = unidadesCompatibles.map(p => ({
-              value: p.uid,
-              label: p.nombre,
-              description: '',
-            }));
-
-            const safeAudioUrl = getSafeMediaUrl(e.audioUrl);
-            const isCriticalActive = !ESTADOS_EMERGENCIA_TERMINALES.includes(e.estado)
-              && (e.estado === EstadoEmergencia.COACCION || e.esCoaccion === true || e.prioridad === 'P1');
-
-            return (
-              <tr
-                key={e.id}
-                className={`animated-row ${isCriticalActive ? 'row--coaccion' : ''}`}
-                style={{ animationDelay: `${Math.min(index, 12) * 0.03}s`, outline: e.requiereEscalamiento ? '2px solid #C62828' : undefined }}
-              >
-                <td style={{ fontFamily: 'var(--c3-font-mono)', fontSize: '0.75rem', color: '#666' }}>
-                  {e.id.substring(0, 8)}...
-                </td>
-
-                <td>
-                  <TipoBadge tipo={e.tipo} />
-                  {e.prioridad && (
-                    <span style={{
-                      display: 'block', fontSize: '0.65rem', marginTop: '4px', fontWeight: 800,
-                      color: e.prioridad === 'P1' ? '#8B0000' : '#E65100'
-                    }}>
-                      {e.prioridad} {e.requiereEscalamiento ? '• ESCALAR AHORA' : ''}
-                    </span>
-                  )}
-                  {e.estado === EstadoEmergencia.COACCION && (
-                    <span style={{
-                      display: 'block', fontSize: '0.65rem',
-                      color: '#8B0000', fontWeight: 'bold', marginTop: '4px'
-                    }}>
-                      <ShieldAlert size={13} aria-hidden="true" /> COACCIÓN
-                    </span>
-                  )}
-                </td>
-
-                <td>
-                  <C3StatusBadge label={e.estado} color={getEstadoColor(e.estado)} />
-                  {e.estado === 'DESPACHADA' && e.notificacionDespacho && (
-                    <small role={e.notificacionDespacho === 'ERROR_ENVIO' ? 'alert' : undefined}
-                      style={{ display: 'block', color: e.notificacionDespacho === 'ERROR_ENVIO' ? '#b91c1c' : '#475569', marginTop: 4 }}>
-                      {e.notificacionDespacho === 'ERROR_ENVIO'
-                        ? 'No se pudo notificar. Central: contactar a la unidad.'
-                        : e.notificacionDespacho === 'PENDIENTE_ENVIO'
-                          ? 'Notificación pendiente; recepción no confirmada.'
-                          : 'Enviada a FCM; recepción no confirmada.'}
-                    </small>
-                  )}
-                </td>
-
-                <td style={{ fontSize: '0.85rem', fontWeight: 500 }}>{vecinoDisplay}</td>
-
-                {/* Asignación de unidad → C3Listbox */}
-                <td style={{ fontSize: '0.8rem', color: '#555' }}>
-                  {['PENDIENTE', 'PENDIENTE_SIN_UNIDAD', 'COACCION'].includes(e.estado) && !e.patrullaAsignadaId ? (
-                    <div style={{ minWidth: '160px' }}>
-                      <C3Listbox
-                        value=""
-                        onChange={(uid) => {
-                          if (uid) asignarManualmente(e.id, uid);
-                        }}
-                        options={listboxOptions}
-                        placeholder={
-                          unidadesCompatibles.length === 0
-                            ? `Sin unidades de ${tipoServicioLabel?.label ?? e.tipo}`
-                            : 'Asignar unidad...'
-                        }
-                        disabled={unidadesCompatibles.length === 0}
-                      />
+                return (
+                  <tr
+                    key={e.id}
+                    className={cn('animated-row', isCriticalActive && 'row--coaccion')}
+                    style={{
+                      animationDelay: `${Math.min(index, 12) * 0.03}s`,
+                      outline: e.requiereEscalamiento ? '2px solid #C62828' : undefined,
+                    }}
+                  >
+                    {row.getVisibleCells().map(cell => (
+                      <td key={cell.id}>
+                        {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                      </td>
+                    ))}
+                  </tr>
+                );
+              })}
+              {emergenciasFiltradas.length === 0 && (
+                <tr>
+                  <td colSpan={9} className="px-6 py-14 text-center text-sm text-c3-text-muted">
+                    <div className="flex flex-col items-center gap-2">
+                      <Inbox size={34} aria-hidden="true" className="opacity-60" />
+                      <span>
+                        {filtroActivo === 'TODAS' && searchValue === '' && searchQuery === ''
+                          ? 'Sin emergencias registradas.'
+                          : 'No se encontraron emergencias con los filtros actuales.'}
+                      </span>
                     </div>
-                  ) : unidadDisplay}
-                </td>
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
 
-                <td style={{ fontSize: '0.8rem', color: '#666' }}>
-                  <div title={new Date(e.timestampMs).toLocaleString('es-PE')}>
-                    {getRelativeTime(e.timestampMs)}
-                  </div>
-                </td>
-
-                <td style={{ fontFamily: 'var(--c3-font-mono)', fontSize: '0.75rem', color: '#888' }}>
-                  {Number.isFinite(e.latitud) && Number.isFinite(e.longitud)
-                    ? `${e.latitud.toFixed(4)}, ${e.longitud.toFixed(4)}`
-                    : 'Sin GPS'}
-                </td>
-
-                <td>
-                  {safeAudioUrl ? (
-                    <a href={safeAudioUrl} target="_blank" rel="noreferrer"
-                       className="c3-audio-link"
-                       aria-label="Escuchar audio del incidente">
-                       <Volume2 size={15} aria-hidden="true" /> Escuchar
-                    </a>
-                  ) : <span aria-label="Sin audio disponible" style={{ color: '#ccc' }}>—</span>}
-                </td>
-
-                <td>
-                  <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
-                    {nextAction ? (
-                      <button
-                        onClick={() => {
-                          if (nextAction.nextEstado === EstadoEmergencia.EN_SITIO) {
-                            void marcarEnSitio(e.id);
-                          } else {
-                            abrirOperacion(e.id, 'RESOLVER');
-                          }
-                        }}
-                        className="btn"
-                        style={{
-                          padding: '4px 12px',
-                          backgroundColor: getEstadoColor(nextAction.nextEstado),
-                          color: 'white', border: 'none', borderRadius: '6px',
-                          cursor: 'pointer', fontSize: '0.7rem', fontWeight: 'bold',
-                          boxShadow: '0 2px 4px rgba(0,0,0,0.1)'
-                        }}
-                      >
-                        {nextAction.label}
-                      </button>
-                    ) : e.estado === 'RESUELTA' ? (
-                      <CheckCircle2 color="var(--c3-success)" size={18} aria-label="Resuelta" />
-                    ) : e.estado === 'CANCELADA' ? (
-                      <CircleSlash2 color="var(--c3-text-muted)" size={18} aria-label="Cancelada" />
-                    ) : null}
-
-                    {['PENDIENTE', 'PENDIENTE_SIN_UNIDAD', 'COACCION', 'DESPACHADA', 'EN_SITIO', 'ESCALADA'].includes(e.estado) && (
-                      <button
-                        onClick={() => abrirOperacion(e.id, 'CANCELAR')}
-                        style={{
-                          padding: '4px 10px', background: '#f5f5f5', color: '#555',
-                          border: '1px solid #ddd', borderRadius: '6px', cursor: 'pointer',
-                          fontSize: '0.7rem', fontWeight: 500
-                        }}
-                      >
-                        Cancelar
-                      </button>
-                    )}
-                    {['PENDIENTE', 'PENDIENTE_SIN_UNIDAD', 'COACCION'].includes(e.estado) && !e.patrullaAsignadaId && (
-                      <button
-                        onClick={() => abrirOperacion(e.id, 'ESCALAR')}
-                        style={{
-                          padding: '4px 10px', background: '#F3E5F5', color: '#6A1B9A',
-                          border: '1px solid #CE93D8', borderRadius: '6px', cursor: 'pointer',
-                          fontSize: '0.7rem', fontWeight: 600
-                        }}
-                      >
-                        Escalar
-                      </button>
-                    )}
-                  </div>
-                </td>
-              </tr>
-            );
-          })}
-          {emergenciasFiltradas.length === 0 && (
-            <tr>
-              <td colSpan={9} style={{ padding: '60px', textAlign: 'center', color: '#999' }}>
-                <Inbox size={34} aria-hidden="true" style={{ marginBottom: '8px' }} />
-                {filtroActivo === 'TODAS' && searchValue === ''
-                  ? 'Sin emergencias registradas.'
-                  : 'No se encontraron emergencias con los filtros actuales.'}
-              </td>
-            </tr>
-          )}
-        </tbody>
-      </table>
+        {table.getPageCount() > 1 && (
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-c3-border px-4 py-3 text-xs text-c3-text-secondary">
+            <span className="c3-tabular">
+              Página {table.getState().pagination.pageIndex + 1} de {table.getPageCount()} (
+              {emergenciasFiltradas.length} incidentes)
+            </span>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => table.previousPage()}
+                disabled={!table.getCanPreviousPage()}
+                className="btn btn--ghost btn--sm"
+              >
+                <ChevronLeft size={14} aria-hidden="true" /> Anterior
+              </button>
+              <button
+                type="button"
+                onClick={() => table.nextPage()}
+                disabled={!table.getCanNextPage()}
+                className="btn btn--ghost btn--sm"
+              >
+                Siguiente <ChevronRight size={14} aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
 
       <C3Dialog
         open={operacion !== null}
@@ -534,14 +717,14 @@ export const TablaEmergencias = () => {
       >
         {operacion && (
           <form onSubmit={ejecutarOperacion}>
-            <p id="operacion-emergencia-ayuda" style={{ color: 'var(--c3-text-muted)', marginTop: 0 }}>
+            <p id="operacion-emergencia-ayuda" className="mt-0 text-sm text-c3-text-muted">
               {OPERACION_CONFIG[operacion.tipo].ayuda}
             </p>
 
             {operacionError && (
               <div
                 role="alert"
-                style={{ background: '#FFEBEE', color: '#C62828', padding: '10px', borderRadius: '6px', marginBottom: '14px' }}
+                className="mb-3.5 rounded-xl border border-c3-danger bg-c3-danger-bg px-3 py-2.5 text-sm text-c3-danger-text"
               >
                 {operacionError}
               </div>
@@ -553,38 +736,48 @@ export const TablaEmergencias = () => {
               </label>
               <textarea
                 id="operacion-emergencia-motivo"
-                className="form-input"
+                className="form-input resize-y"
                 rows={4}
                 minLength={5}
                 maxLength={500}
                 value={motivoOperacion}
-                onChange={(event) => setMotivoOperacion(event.target.value)}
+                onChange={event => setMotivoOperacion(event.target.value)}
                 aria-describedby="operacion-emergencia-ayuda"
                 required
                 autoFocus
                 disabled={operacionEnCurso}
-                style={{ resize: 'vertical' }}
               />
-              <small>{motivoOperacion.trim().length}/500 caracteres</small>
+              <small className="text-xs text-c3-text-muted">
+                {motivoOperacion.trim().length}/500 caracteres
+              </small>
             </div>
 
             {operacion.tipo === 'CANCELAR' && (
-              <label style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '12px', cursor: 'pointer' }}>
+              <label className="mt-3 flex cursor-pointer items-center gap-2 text-sm text-c3-text">
                 <input
                   type="checkbox"
                   checked={esFalsaAlarma}
-                  onChange={(event) => setEsFalsaAlarma(event.target.checked)}
+                  onChange={event => setEsFalsaAlarma(event.target.checked)}
                   disabled={operacionEnCurso}
                 />
                 Declarar como falsa alarma
               </label>
             )}
 
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '24px' }}>
-              <button type="button" className="btn btn--ghost" onClick={cerrarOperacion} disabled={operacionEnCurso}>
+            <div className="mt-6 flex justify-end gap-2">
+              <button
+                type="button"
+                className="btn btn--ghost"
+                onClick={cerrarOperacion}
+                disabled={operacionEnCurso}
+              >
                 Volver
               </button>
-              <button type="submit" className="btn btn--primary" disabled={operacionEnCurso || motivoOperacion.trim().length < 5}>
+              <button
+                type="submit"
+                className="btn btn--primary"
+                disabled={operacionEnCurso || motivoOperacion.trim().length < 5}
+              >
                 {operacionEnCurso ? 'Procesando...' : 'Confirmar operación'}
               </button>
             </div>

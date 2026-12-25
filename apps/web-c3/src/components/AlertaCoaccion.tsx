@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { ShieldAlert } from 'lucide-react';
 
 function playAlertSound(isCoaccion = false): () => void {
   try {
@@ -60,9 +61,10 @@ export const AlertaCoaccion = () => {
       role="alert"
       aria-live="assertive"
       aria-atomic="true"
-      className="alert-banner alert-banner--coaccion"
+      className="alert-banner alert-banner--coaccion flex items-center justify-center gap-2.5 rounded-xl border border-purple-400/50 bg-gradient-to-r from-purple-900 via-purple-800 to-purple-900 px-4 py-2.5 text-xs font-extrabold tracking-wide text-white shadow-lg"
     >
-      🚨 ALERTA DE COACCIÓN ACTIVA — PROCEDER CON SIGILO ABSOLUTO 🚨
+      <ShieldAlert size={18} className="shrink-0 animate-pulse text-purple-200" aria-hidden="true" />
+      <span>ALERTA DE COACCIÓN ACTIVA — PROCEDER CON SIGILO ABSOLUTO</span>
     </div>
   );
 };

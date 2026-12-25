@@ -1,4 +1,4 @@
-import { Transition } from '@headlessui/react';
+import { AnimatePresence, LazyMotion, domAnimation, m } from 'motion/react';
 import type { ReactNode } from 'react';
 
 type TransitionPreset = 'fadeSlideUp' | 'fade' | 'scale' | 'slideRight' | 'slideDown';
@@ -9,74 +9,58 @@ interface C3TransitionProps {
   children: ReactNode;
 }
 
-const PRESET_CLASSES: Record<TransitionPreset, {
-  enter: string;
-  enterFrom: string;
-  enterTo: string;
-  leave: string;
-  leaveFrom: string;
-  leaveTo: string;
-}> = {
+const PRESET_VARIANTS: Record<
+  TransitionPreset,
+  { initial: Record<string, number>; animate: Record<string, number>; exit: Record<string, number> }
+> = {
   fadeSlideUp: {
-    enter: 'c3-tr-fadeSlideUp-enter',
-    enterFrom: 'c3-tr-fadeSlideUp-enter-from',
-    enterTo: 'c3-tr-fadeSlideUp-enter-to',
-    leave: 'c3-tr-fadeSlideUp-leave',
-    leaveFrom: 'c3-tr-fadeSlideUp-leave-from',
-    leaveTo: 'c3-tr-fadeSlideUp-leave-to',
+    initial: { opacity: 0, y: 10 },
+    animate: { opacity: 1, y: 0 },
+    exit: { opacity: 0, y: -6 },
   },
   fade: {
-    enter: 'c3-tr-fade-enter',
-    enterFrom: 'c3-tr-fade-enter-from',
-    enterTo: 'c3-tr-fade-enter-to',
-    leave: 'c3-tr-fade-leave',
-    leaveFrom: 'c3-tr-fade-leave-from',
-    leaveTo: 'c3-tr-fade-leave-to',
+    initial: { opacity: 0 },
+    animate: { opacity: 1 },
+    exit: { opacity: 0 },
   },
   scale: {
-    enter: 'c3-tr-scale-enter',
-    enterFrom: 'c3-tr-scale-enter-from',
-    enterTo: 'c3-tr-scale-enter-to',
-    leave: 'c3-tr-scale-leave',
-    leaveFrom: 'c3-tr-scale-leave-from',
-    leaveTo: 'c3-tr-scale-leave-to',
+    initial: { opacity: 0, scale: 0.96 },
+    animate: { opacity: 1, scale: 1 },
+    exit: { opacity: 0, scale: 0.96 },
   },
   slideRight: {
-    enter: 'c3-tr-slideRight-enter',
-    enterFrom: 'c3-tr-slideRight-enter-from',
-    enterTo: 'c3-tr-slideRight-enter-to',
-    leave: 'c3-tr-slideRight-leave',
-    leaveFrom: 'c3-tr-slideRight-leave-from',
-    leaveTo: 'c3-tr-slideRight-leave-to',
+    initial: { opacity: 0, x: -12 },
+    animate: { opacity: 1, x: 0 },
+    exit: { opacity: 0, x: -12 },
   },
   slideDown: {
-    enter: 'c3-tr-slideDown-enter',
-    enterFrom: 'c3-tr-slideDown-enter-from',
-    enterTo: 'c3-tr-slideDown-enter-to',
-    leave: 'c3-tr-slideDown-leave',
-    leaveFrom: 'c3-tr-slideDown-leave-from',
-    leaveTo: 'c3-tr-slideDown-leave-to',
+    initial: { opacity: 0, y: -8 },
+    animate: { opacity: 1, y: 0 },
+    exit: { opacity: 0, y: -8 },
   },
 };
 
 /**
- * C3Transition — Wrapper de transición declarativa con presets.
- * Construido sobre Headless UI Transition.
- * Reemplaza todos los @keyframes inline y <style> tags del proyecto.
+ * C3Transition — Wrapper de transición GPU-acelerado con Motion LazyMotion.
  */
 export const C3Transition = ({ show, preset = 'fade', children }: C3TransitionProps) => {
-  const classes = PRESET_CLASSES[preset];
+  const variant = PRESET_VARIANTS[preset];
+
   return (
-    <Transition
-      show={show}
-      enter={classes.enter}
-      enterFrom={classes.enterFrom}
-      enterTo={classes.enterTo}
-      leave={classes.leave}
-      leaveFrom={classes.leaveFrom}
-      leaveTo={classes.leaveTo}
-    >
-      {children}
-    </Transition>
+    <LazyMotion features={domAnimation}>
+      <AnimatePresence mode="wait">
+        {show && (
+          <m.div
+            initial={variant.initial}
+            animate={variant.animate}
+            exit={variant.exit}
+            transition={{ duration: 0.18, ease: 'easeOut' }}
+            className="h-full w-full"
+          >
+            {children}
+          </m.div>
+        )}
+      </AnimatePresence>
+    </LazyMotion>
   );
 };

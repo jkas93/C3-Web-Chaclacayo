@@ -7,35 +7,38 @@ export function getEmergenciaIcon(tipo: string, isSelected: boolean, isCoac: boo
   if (isCoac) {
     const c = palette.coaccion.color;
     svgContent = `
-      <circle cx="28" cy="28" r="27" fill="${c}" opacity="0.3"/>
+      <circle cx="28" cy="28" r="27" fill="${c}" opacity="0.28"/>
       <circle cx="28" cy="28" r="21" fill="${c}"/>
-      <circle cx="28" cy="28" r="21" fill="none" stroke="white" stroke-width="2"/>
-      <text x="28" y="34" text-anchor="middle" fill="white" font-size="16" font-weight="bold" font-family="Arial,sans-serif">⚠</text>
+      <circle cx="28" cy="28" r="21" fill="none" stroke="white" stroke-width="2.5"/>
+      <path d="M28 17L39 36H17L28 17Z" fill="none" stroke="white" stroke-width="2.2" stroke-linejoin="round"/>
+      <rect x="27" y="23.5" width="2" height="6.5" rx="1" fill="white"/>
+      <circle cx="28" cy="33" r="1.25" fill="white"/>
     `;
   } else if (tipo === 'BOMBEROS') {
     const c = palette.servicios.BOMBEROS.color;
     svgContent = `
-      <circle cx="28" cy="28" r="27" fill="${c}" opacity="0.25"/>
+      <circle cx="28" cy="28" r="27" fill="${c}" opacity="0.24"/>
       <circle cx="28" cy="28" r="21" fill="${c}"/>
-      <circle cx="28" cy="28" r="21" fill="none" stroke="white" stroke-width="2"/>
-      <text x="28" y="34" text-anchor="middle" fill="white" font-size="18" font-family="Arial,sans-serif">🔥</text>
+      <circle cx="28" cy="28" r="21" fill="none" stroke="white" stroke-width="2.5"/>
+      <path d="M30 16.5C30 16.5 36.5 21 36.5 28C36.5 32.7 32.7 36.5 28 36.5C23.3 36.5 19.5 32.7 19.5 28C19.5 25.5 20.6 23.2 22.2 21.5C22.1 23.3 22.9 24.6 24.3 25.2C24.1 22.1 26.2 18.8 30 16.5ZM28 28.1C26.3 29.2 25.5 30.6 25.5 31.9C25.5 33.4 26.6 34.4 28 34.4C29.4 34.4 30.5 33.4 30.5 31.9C30.5 30.4 29.6 29.1 28 28.1Z" fill="white"/>
     `;
   } else if (tipo === 'SALUD') {
     const c = palette.servicios.SALUD.color;
     svgContent = `
-      <circle cx="28" cy="28" r="27" fill="${c}" opacity="0.18"/>
+      <circle cx="28" cy="28" r="27" fill="${c}" opacity="0.2"/>
       <circle cx="28" cy="28" r="21" fill="white"/>
-      <circle cx="28" cy="28" r="21" fill="none" stroke="${c}" stroke-width="2.5"/>
-      <rect x="22" y="15" width="12" height="26" rx="3" fill="${c}"/>
-      <rect x="15" y="22" width="26" height="12" rx="3" fill="${c}"/>
+      <circle cx="28" cy="28" r="21" fill="none" stroke="${c}" stroke-width="2.8"/>
+      <rect x="24" y="17" width="8" height="22" rx="2.5" fill="${c}"/>
+      <rect x="17" y="24" width="22" height="8" rx="2.5" fill="${c}"/>
     `;
   } else {
     const c = palette.servicios.POLICIA.color;
     svgContent = `
-      <circle cx="28" cy="28" r="27" fill="${c}" opacity="0.25"/>
+      <circle cx="28" cy="28" r="27" fill="${c}" opacity="0.24"/>
       <circle cx="28" cy="28" r="21" fill="${c}"/>
-      <circle cx="28" cy="28" r="21" fill="none" stroke="white" stroke-width="2"/>
-      <text x="28" y="34" text-anchor="middle" fill="white" font-size="13" font-weight="bold" font-family="Arial,sans-serif">SOS</text>
+      <circle cx="28" cy="28" r="21" fill="none" stroke="white" stroke-width="2.5"/>
+      <path d="M28 16.5L37.5 20.5V27.2C37.5 33.1 33.4 38.4 28 40C22.6 38.4 18.5 33.1 18.5 27.2V20.5L28 16.5Z" fill="none" stroke="white" stroke-width="2.2" stroke-linejoin="round"/>
+      <circle cx="28" cy="27.5" r="3" fill="white"/>
     `;
   }
 
@@ -46,18 +49,18 @@ export function getEmergenciaIcon(tipo: string, isSelected: boolean, isCoac: boo
 }
 
 export function getUnidadIcon(tipoServicio: string, isActive: boolean, isAssigned: boolean = false) {
-  const size = isAssigned ? 56 : 44;
-  let imgSource = '/patrulla_v3.png';
+  const size = isAssigned ? 54 : 44;
+  let imgSource = '/vehicles/police.svg';
   if (tipoServicio === 'SALUD') {
-    imgSource = '/ambulancia.png';
+    imgSource = '/vehicles/health.svg';
   } else if (tipoServicio === 'BOMBEROS') {
-    imgSource = '/bomberos.png';
+    imgSource = '/vehicles/fire.svg';
   }
 
   const htmlContent = `
     <div class="marker-rotation-container" style="position: relative; width: ${size}px; height: ${size}px; display: flex; align-items: center; justify-content: center; transform: rotate(0deg);">
-      ${isAssigned ? `<div style="position: absolute; width: 100%; height: 100%; border: 3px dashed #00BFFF; border-radius: 50%; box-sizing: border-box;"></div>` : ''}
-      <img src="${imgSource}" alt="Unidad ${tipoServicio}" style="width: 100%; height: 100%; object-fit: contain; transform: rotate(${tipoServicio === 'SALUD' || tipoServicio === 'BOMBEROS' ? 0 : 180}deg); filter: ${isActive ? 'drop-shadow(0px 4px 6px rgba(0,0,0,0.3))' : 'grayscale(100%) opacity(70%) drop-shadow(0px 4px 6px rgba(0,0,0,0.3))'};" />
+      ${isAssigned ? `<div style="position: absolute; width: 100%; height: 100%; border: 3px solid #18c7e8; border-radius: 50%; box-sizing: border-box; box-shadow: 0 0 0 4px rgba(24,199,232,0.22);"></div>` : ''}
+      <img src="${imgSource}" alt="Unidad ${tipoServicio}" style="width: 100%; height: 100%; object-fit: contain; transform: rotate(0deg); filter: ${isActive ? 'drop-shadow(0px 4px 8px rgba(8,26,53,0.32))' : 'grayscale(100%) opacity(65%) drop-shadow(0px 2px 4px rgba(8,26,53,0.2))'};" />
     </div>
   `;
 

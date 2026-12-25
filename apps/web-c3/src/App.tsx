@@ -11,7 +11,6 @@ import { PublicTrackingPage } from './pages/PublicTrackingPage';
 import { MapsErrorBoundary } from './components/MapsErrorBoundary';
 import { ToastProvider } from './components/ToastProvider';
 import { C3RealtimeProvider } from './data/store/C3RealtimeProvider';
-import './App.css';
 
 function App() {
   return (
