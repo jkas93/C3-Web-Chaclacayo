@@ -110,17 +110,26 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Ejecutar diagnósticos read-only (ADC)
-        if: ${{ secrets.GOOGLE_APPLICATION_CREDENTIALS_JSON != '' }}
         env:
           C3_FIREBASE_PROJECT_ID: ${{ vars.C3_FIREBASE_PROJECT_ID || 'c3-chaclacayo' }}
+          GOOGLE_APPLICATION_CREDENTIALS_JSON: ${{ secrets.GOOGLE_APPLICATION_CREDENTIALS_JSON }}
         run: |
-          echo '${{ secrets.GOOGLE_APPLICATION_CREDENTIALS_JSON }}' > /tmp/gcp-adc.json
+          if [ -z "$GOOGLE_APPLICATION_CREDENTIALS_JSON" ]; then
+            echo "GOOGLE_APPLICATION_CREDENTIALS_JSON no configurado; omitiendo diagnósticos en vivo."
+            exit 0
+          fi
+          printf '%s' "$GOOGLE_APPLICATION_CREDENTIALS_JSON" > /tmp/gcp-adc.json
           export GOOGLE_APPLICATION_CREDENTIALS=/tmp/gcp-adc.json
           node ops/diagnostics/staging-tracking-preflight.cjs
           node ops/diagnostics/audit-dispatch-readonly.cjs
           rm -f /tmp/gcp-adc.json
 
       - name: Desplegar solo reglas e índices Firebase
-        if: ${{ secrets.FIREBASE_TOKEN != '' }}
+        env:
+          FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
         run: |
-          npx firebase deploy --config backend/firebase.json --only firestore:rules,firestore:indexes,database,storage --token "${{ secrets.FIREBASE_TOKEN }}" --non-interactive
+          if [ -z "$FIREBASE_TOKEN" ]; then
+            echo "FIREBASE_TOKEN no configurado; omitiendo deploy automático de reglas."
+            exit 0
+          fi
+          npx firebase deploy --config backend/firebase.json --only firestore:rules,firestore:indexes,database,storage --token "$FIREBASE_TOKEN" --non-interactive
