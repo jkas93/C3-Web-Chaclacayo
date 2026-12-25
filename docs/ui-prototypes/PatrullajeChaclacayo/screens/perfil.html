@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Perfil operativo — C3 Patrullaje</title>
+  <link rel="stylesheet" href="../styles/tokens.css" />
+  <link rel="stylesheet" href="../styles/patrullaje.css" />
+  <script src="../styles/theme.js"></script>
+  <style>
+    .avatar-btn {
+      width: 76px;
+      height: 76px;
+      border-radius: 50%;
+      background: var(--brand-soft);
+      border: 2px solid var(--brand-primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      flex-shrink: 0;
+      cursor: pointer;
+      padding: 0;
+      transition: transform 0.1s ease;
+    }
+    .avatar-btn:active { transform: scale(0.96); }
+    .cam-badge {
+      position: absolute;
+      right: -2px;
+      bottom: -2px;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: var(--brand-primary);
+      color: var(--brand-ink-on-primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 2px solid var(--bg-app);
+    }
+    .kpi-strip {
+      padding: 16px 12px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      text-align: center;
+    }
+    .kpi-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .kpi-label {
+      font-family: var(--font-display);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      letter-spacing: 0.03em;
+    }
+    .kv-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 15px 18px;
+      gap: 12px;
+    }
+  </style>
+</head>
+<body class="standalone">
+  <div class="phone-stage">
+    <div class="android-statusbar" aria-hidden="true">
+      <span>13:59</span>
+      <span>GPS · 94%</span>
+    </div>
+
+    <main class="screen-main">
+      <div class="screen-scroll with-island">
+        <!-- Clean Header Identity -->
+        <header style="display:flex;align-items:center;gap:15px;padding:4px 2px;">
+          <button type="button" id="photoBtn" class="avatar-btn" aria-label="Foto del efectivo operativo">
+            <svg width="38" height="38" viewBox="0 0 24 24" fill="currentColor" style="color:var(--brand-primary);" aria-hidden="true"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
+            <span class="cam-badge" aria-hidden="true">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4z"/><path d="M9 2 7.17 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2h-3.17L15 2H9z"/></svg>
+            </span>
+          </button>
+          <div>
+            <h1 style="margin:0;font-size:21px;font-weight:800;color:var(--text-primary);">Carlos Mendoza R.</h1>
+            <div style="font-size:13.5px;color:var(--text-secondary);margin-top:2px;">C3 Patrullaje · Policía</div>
+          </div>
+        </header>
+
+        <!-- Compact Productivity Strip -->
+        <section class="c3-card kpi-strip" aria-label="Resumen operativo">
+          <div class="kpi-col">
+            <span class="kpi-label">EMERGENCIAS</span>
+            <span class="c3-num" style="font-size:26px;font-weight:800;color:var(--brand-primary);line-height:1;">5</span>
+          </div>
+          <div class="kpi-col" style="border-left:1px solid var(--border-subtle);border-right:1px solid var(--border-subtle);">
+            <span class="kpi-label">FRENADAS</span>
+            <span class="c3-num" style="font-size:26px;font-weight:800;color:var(--warning-text);line-height:1;">1</span>
+          </div>
+          <div class="kpi-col">
+            <span class="kpi-label">ESTADO</span>
+            <span class="status-chip is-available" style="padding:4px 10px;">Disponible</span>
+          </div>
+        </section>
+
+        <!-- Grouped Clean List -->
+        <section class="c3-card" aria-label="Datos de asignación" style="padding:0;overflow:hidden;">
+          <div class="kv-row">
+            <span style="font-size:13.5px;color:var(--text-secondary);">CIP / Identificación</span>
+            <strong class="c3-tabular" style="font-size:14.5px;color:var(--text-primary);">31849204</strong>
+          </div>
+          <div class="card-divider" style="margin:0 18px;"></div>
+          <div class="kv-row">
+            <span style="font-size:13.5px;color:var(--text-secondary);">Unidad asignada</span>
+            <strong style="font-family:var(--font-display);font-size:14.5px;color:var(--text-primary);">Unidad <span class="c3-tabular">SER-04</span></strong>
+          </div>
+          <div class="card-divider" style="margin:0 18px;"></div>
+          <div class="kv-row">
+            <span style="font-size:13.5px;color:var(--text-secondary);">Placa del vehículo</span>
+            <strong class="c3-tabular" style="font-size:14.5px;color:var(--text-primary);">EUD-814</strong>
+          </div>
+        </section>
+
+        <div style="margin-top:auto;display:flex;flex-direction:column;gap:10px;">
+          <button type="button" id="pinBtn" class="c3-btn c3-btn-tonal c3-btn-sm">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" style="color:var(--brand-primary);" aria-hidden="true"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2z"/></svg>
+            Cambiar PIN de acceso
+          </button>
+
+          <button type="button" id="logoutBtn" class="c3-btn c3-btn-tonal-danger">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z"/></svg>
+            Finalizar turno y salir
+          </button>
+        </div>
+      </div>
+    </main>
+
+    <!-- Floating Bottom Navigation Island -->
+    <nav class="nav-island" aria-label="Navegación principal">
+      <a class="nav-item" href="home.html">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
+        <span>Mapa</span>
+      </a>
+      <a class="nav-item" href="turno.html">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19 3h-4.18C14.4 1.84 13.3 1 12 1c-1.3 0-2.4.84-2.82 2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 0c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1zm2 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z"/></svg>
+        <span>Turno</span>
+      </a>
+      <a class="nav-item active" href="perfil.html" aria-current="page">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
+        <span>Perfil</span>
+      </a>
+    </nav>
+
+    <div id="pinDialog" class="dialog-backdrop" role="dialog" aria-modal="true" aria-labelledby="pinDialogTitle" aria-describedby="pinDialogBody">
+      <div class="dialog-card">
+        <h2 id="pinDialogTitle" class="dialog-title">Cambiar PIN de acceso</h2>
+        <p id="pinDialogBody" class="dialog-body" style="margin-bottom:12px;">Ingrese su nueva contraseña o PIN operativo.</p>
+        <form id="pinForm" novalidate>
+          <div class="c3-field-wrap">
+            <label for="newPinInput" class="c3-field-label">Nuevo PIN (mínimo 6 caracteres)</label>
+            <div class="c3-input-box">
+              <input id="newPinInput" name="new-pin" type="password" autocomplete="new-password" minlength="6" placeholder="Ej. C3seguro26" aria-describedby="pinValidationMsg" />
+              <button type="button" id="togglePinBtn" class="icon-btn-clean" aria-label="Mostrar PIN" aria-pressed="false">
+                <svg id="pinEyeIcon" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/></svg>
+              </button>
+            </div>
+          </div>
+          <div id="pinValidationMsg" role="alert" aria-live="polite" style="font-size:12.5px;font-weight:600;margin-top:8px;color:var(--warning-text);display:none;"></div>
+          <div class="dialog-actions" style="margin-top:16px;">
+            <button type="button" class="text-btn" style="color:var(--text-secondary);" onclick="closePinModal()">Cancelar</button>
+            <button type="submit" id="savePinBtn" class="text-btn" style="color:var(--brand-primary);">Cambiar</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div id="logoutDialog" class="dialog-backdrop" role="dialog" aria-modal="true" aria-labelledby="logoutDialogTitle" aria-describedby="logoutDialogBody">
+      <div class="dialog-card">
+        <h2 id="logoutDialogTitle" class="dialog-title">Finalizar turno</h2>
+        <p id="logoutDialogBody" class="dialog-body">¿Está seguro que desea finalizar su turno y cerrar sesión? Dejará de recibir alertas de emergencia.</p>
+        <div class="dialog-actions">
+          <button type="button" class="text-btn" style="color:var(--text-secondary);" onclick="closeDialogs()">Cancelar</button>
+          <button type="button" class="text-btn" style="color:var(--alert-red-text);" onclick="goProto('login.html')">Sí, finalizar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const params = new URLSearchParams(location.search);
+    const pinInput = document.getElementById('newPinInput');
+    const pinMsg = document.getElementById('pinValidationMsg');
+    const pinBtn = document.getElementById('pinBtn');
+    const logoutBtn = document.getElementById('logoutBtn');
+    const togglePinBtn = document.getElementById('togglePinBtn');
+    const pinEyeIcon = document.getElementById('pinEyeIcon');
+    const EYE_OPEN = '<path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/>';
+    const EYE_OFF = '<path d="M12 7c2.76 0 5 2.24 5 5 0 .65-.13 1.26-.36 1.83l2.92 2.92c1.51-1.26 2.7-2.89 3.43-4.75-1.73-4.39-6-7.5-11-7.5-1.4 0-2.74.25-3.98.7l2.16 2.16C10.74 7.13 11.35 7 12 7zM2 4.27l2.28 2.28.46.46A11.804 11.804 0 0 0 1 12c1.73 4.39 6 7.5 11 7.5 1.55 0 3.03-.3 4.38-.84l.42.42L19.73 22 21 20.73 3.27 3 2 4.27zM7.53 9.8l1.55 1.55c-.05.21-.08.43-.08.65 0 1.66 1.34 3 3 3 .22 0 .44-.03.65-.08l1.55 1.55c-.67.33-1.41.53-2.2.53-2.76 0-5-2.24-5-5 0-.79.2-1.53.53-2.2zm4.31-.78l3.15 3.15.02-.16c0-1.66-1.34-3-3-3l-.17.01z"/>';
+
+    function resetPinForm() {
+      pinInput.value = '';
+      pinInput.type = 'password';
+      pinInput.removeAttribute('aria-invalid');
+      pinMsg.style.display = 'none';
+      pinMsg.textContent = '';
+      togglePinBtn.setAttribute('aria-pressed', 'false');
+      togglePinBtn.setAttribute('aria-label', 'Mostrar PIN');
+      pinEyeIcon.innerHTML = EYE_OPEN;
+    }
+
+    function openPinModal(trigger) {
+      resetPinForm();
+      openDialog('pinDialog', trigger);
+    }
+
+    function closePinModal() {
+      resetPinForm();
+      closeDialogs();
+    }
+
+    togglePinBtn.addEventListener('click', () => {
+      const shown = pinInput.type === 'text';
+      pinInput.type = shown ? 'password' : 'text';
+      togglePinBtn.setAttribute('aria-pressed', String(!shown));
+      togglePinBtn.setAttribute('aria-label', shown ? 'Mostrar PIN' : 'Ocultar PIN');
+      pinEyeIcon.innerHTML = shown ? EYE_OPEN : EYE_OFF;
+    });
+
+    pinBtn.addEventListener('click', () => openPinModal(pinBtn));
+    logoutBtn.addEventListener('click', () => openDialog('logoutDialog', logoutBtn));
+    document.getElementById('photoBtn').addEventListener('click', () => showToast('Cambio de foto disponible en la app Android'));
+
+    if (params.get('dialog') === 'pin') openPinModal(pinBtn);
+    if (params.get('dialog') === 'logout') openDialog('logoutDialog', logoutBtn);
+
+    pinInput.addEventListener('input', () => {
+      const v = pinInput.value.trim();
+      if (v.length > 0 && v.length < 6) {
+        pinInput.setAttribute('aria-invalid', 'true');
+        pinMsg.style.display = 'block';
+        pinMsg.textContent = 'Debe tener al menos 6 caracteres.';
+      } else {
+        pinInput.removeAttribute('aria-invalid');
+        pinMsg.style.display = 'none';
+      }
+    });
+
+    document.getElementById('pinForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (pinInput.value.trim().length < 6) {
+        pinInput.setAttribute('aria-invalid', 'true');
+        pinMsg.style.display = 'block';
+        pinMsg.textContent = 'Debe tener al menos 6 caracteres.';
+        pinInput.focus();
+        return;
+      }
+      closePinModal();
+      showToast('PIN actualizado correctamente');
+    });
+  </script>
+</body>
+</html>

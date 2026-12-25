@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vecino Seguro — Privacidad</title>
+  <link rel="stylesheet" href="../styles/tokens.css" />
+  <link rel="stylesheet" href="../styles/vecino.css" />
+  <script src="../styles/theme.js"></script>
+  <style>
+    .policy-card {
+      display: flex;
+      align-items: flex-start;
+      gap: 13px;
+    }
+
+    .policy-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: var(--bg-app);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .policy-card h2 {
+      margin: 0 0 4px;
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--text-primary);
+    }
+
+    .policy-card p {
+      margin: 0;
+      font-size: 13px;
+      line-height: 1.48;
+      color: var(--text-secondary);
+    }
+  </style>
+</head>
+<body class="standalone">
+  <div class="phone-stage">
+    <div class="android-statusbar">
+      <span>14:43</span>
+      <span>Privacidad · C3</span>
+    </div>
+
+    <header class="c3-topbar">
+      <a href="perfil.html" class="c3-back-btn" aria-label="Volver a perfil">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M15 6l-6 6 6 6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </a>
+      <div>
+        <h1>Privacidad y datos</h1>
+        <div class="sub">Tratamiento transparente C3</div>
+      </div>
+    </header>
+
+    <main class="screen-main">
+      <div class="screen-scroll page-padded">
+        <article class="c3-card policy-card">
+          <div class="policy-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+              <circle cx="12" cy="8" r="3.8" stroke="currentColor" stroke-width="1.9"/>
+              <path d="M4.5 20a7.5 7.5 0 0 1 15 0" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <div>
+            <h2>Uso de datos personales</h2>
+            <p>Tu DNI, nombre y domicilio se usan exclusivamente para validar tu identidad ciudadana ante Serenazgo y despachar ayuda sin demoras.</p>
+          </div>
+        </article>
+
+        <article class="c3-card policy-card">
+          <div class="policy-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+              <path d="M12 21s-6.5-5.6-6.5-11.2a6.5 6.5 0 1 1 13 0C18.5 15.4 12 21 12 21Z" stroke="currentColor" stroke-width="1.9"/>
+              <circle cx="12" cy="9.8" r="2.2" stroke="currentColor" stroke-width="1.9"/>
+            </svg>
+          </div>
+          <div>
+            <h2>Ubicación y telemetría GPS</h2>
+            <p>La ubicación se transmite únicamente mientras envías una alerta SOS o mantienes activo el seguimiento de una unidad asignada.</p>
+          </div>
+        </article>
+
+        <article class="c3-card policy-card">
+          <div class="policy-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+              <rect x="9" y="3" width="6" height="11" rx="3" stroke="currentColor" stroke-width="1.9"/>
+              <path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <div>
+            <h2>Respaldo de audio en emergencias</h2>
+            <p>El clip ambiental se cifra de extremo a extremo al activarse un SOS o el modo coacción para ayudar al operador a evaluar el riesgo real.</p>
+          </div>
+        </article>
+
+        <article class="c3-card policy-card">
+          <div class="policy-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+              <path d="M12 3l7 3v5.5c0 4.5-3 8.5-7 9.8-4-1.3-7-5.3-7-9.8V6l7-3Z" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div>
+            <h2>Retención y consentimiento</h2>
+            <p>Las grabaciones y trazas se custodian conforme a la Ley N.° 29733 de Protección de Datos Personales del Perú.</p>
+          </div>
+        </article>
+      </div>
+    </main>
+  </div>
+</body>
+</html>

@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vecino Seguro — Historial de Reportes</title>
+  <link rel="stylesheet" href="../styles/tokens.css" />
+  <link rel="stylesheet" href="../styles/vecino.css" />
+  <script src="../styles/theme.js"></script>
+  <style>
+    .hist-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .hist-header h1 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 700;
+    }
+
+    .count-pill {
+      padding: 4px 10px;
+      border-radius: var(--radius-sm);
+      background: var(--surface-card);
+      border: 1px solid var(--border-subtle);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .filter-row {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .filter-chip {
+      min-height: 34px;
+      padding: 0 13px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-subtle);
+      background: var(--surface-card);
+      color: var(--text-secondary);
+      font-family: var(--font-display);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .filter-chip.active {
+      background: var(--brand-primary);
+      color: var(--brand-ink-on-primary);
+      border-color: var(--brand-primary);
+    }
+
+    .report-list {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .report-card {
+      width: 100%;
+      text-align: left;
+      background: var(--surface-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-card);
+      padding: 13px 14px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      cursor: pointer;
+      box-shadow: var(--shadow-card);
+      transition: transform 0.1s ease, border-color 0.15s ease;
+    }
+    .report-card:active { transform: scale(0.985); }
+
+    .rep-tile {
+      width: 42px;
+      height: 42px;
+      border-radius: 11px;
+      background: var(--bg-app);
+      border: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .rep-tile.police { color: var(--service-police); }
+    .rep-tile.health { color: var(--service-health); }
+    .rep-tile.fire { color: var(--service-fire); }
+
+    .rep-body {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .rep-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .rep-title {
+      font-family: var(--font-display);
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .rep-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-family: var(--font-display);
+      font-size: 11px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .rep-status::before {
+      content: '';
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+    .rep-status.active { background: var(--warning-amber-soft); color: var(--warning-text); }
+    .rep-status.done { background: var(--success-green-soft); color: var(--success-green); }
+    .rep-status.cancel { background: var(--surface-subtle); color: var(--text-secondary); }
+
+    .rep-meta {
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-top: 3px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .rep-time {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    .empty-box {
+      display: none;
+      text-align: center;
+      padding: 34px 20px;
+      background: var(--surface-card);
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--radius-card);
+      color: var(--text-secondary);
+    }
+    .empty-box.show { display: block; }
+
+    .sheet-kv-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin: 14px 0 16px;
+    }
+
+    .kv-cell {
+      background: var(--bg-app);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+    }
+    .kv-cell span {
+      display: block;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+    .kv-cell strong {
+      font-family: var(--font-display);
+      font-size: 13px;
+      color: var(--text-primary);
+    }
+  </style>
+</head>
+<body class="standalone">
+  <div class="phone-stage">
+    <div class="android-statusbar">
+      <span>14:38</span>
+      <span>Historial · C3</span>
+    </div>
+
+    <main class="screen-main">
+      <div class="screen-scroll with-island">
+        <header class="hist-header">
+          <div>
+            <h1>Historial de alertas</h1>
+            <div style="font-size:12px;color:var(--text-secondary);margin-top:2px;">Reportes vinculados a tu DNI 44821930</div>
+          </div>
+          <span class="count-pill" id="countPill">4 reportes</span>
+        </header>
+
+        <div class="c3-input-box">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" style="color:var(--text-muted);flex-shrink:0;" aria-hidden="true">
+            <circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="1.85"/>
+            <path d="M16.5 16.5L21 21" stroke="currentColor" stroke-width="1.85" stroke-linecap="round"/>
+          </svg>
+          <input id="searchInput" type="search" placeholder="Buscar por código, tipo o dirección..." aria-label="Buscar reportes" />
+        </div>
+
+        <div class="filter-row" role="tablist" aria-label="Filtrar por estado">
+          <button type="button" class="filter-chip active" data-filter="ALL" role="tab" aria-selected="true">Todas</button>
+          <button type="button" class="filter-chip" data-filter="ACTIVE" role="tab" aria-selected="false">Activas</button>
+          <button type="button" class="filter-chip" data-filter="DONE" role="tab" aria-selected="false">Finalizadas</button>
+        </div>
+
+        <div class="report-list" id="reportList"></div>
+
+        <div class="empty-box" id="emptyView">
+          <strong style="display:block;color:var(--text-primary);font-family:var(--font-display);font-size:14.5px;margin-bottom:4px;">Sin coincidencias</strong>
+          No encontramos reportes con ese criterio de búsqueda.
+        </div>
+      </div>
+
+      <nav class="nav-island" aria-label="Navegación principal">
+        <a class="nav-item" href="home.html">
+          <svg class="icon-outline" width="19" height="19" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M3.5 10.5L12 3.5l8.5 7V19.5a1 1 0 0 1-1 1h-5v-6h-5v6h-5a1 1 0 0 1-1-1v-9Z" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"/>
+          </svg>
+          <svg class="icon-filled" width="19" height="19" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M3 10.5L12 3l9 7.5V19.8a1.2 1.2 0 0 1-1.2 1.2H14.5v-6.2h-5V21H4.2A1.2 1.2 0 0 1 3 19.8V10.5Z" fill="currentColor"/>
+          </svg>
+          <span>Inicio</span>
+        </a>
+        <a class="nav-item active" href="historial.html" aria-current="page">
+          <svg class="icon-outline" width="19" height="19" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <circle cx="12" cy="12" r="8.75" stroke="currentColor" stroke-width="1.75"/>
+            <path d="M12 7.5V12l3.2 2" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <svg class="icon-filled" width="19" height="19" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M12 2.75a9.25 9.25 0 1 0 0 18.5 9.25 9.25 0 0 0 0-18.5Zm.8 4.75v4.1l3.1 1.9-.9 1.5-3.9-2.4V7.5h1.7Z" fill="currentColor"/>
+          </svg>
+          <span>Historial</span>
+        </a>
+        <a class="nav-item" href="perfil.html">
+          <svg class="icon-outline" width="19" height="19" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <circle cx="12" cy="8" r="3.6" stroke="currentColor" stroke-width="1.75"/>
+            <path d="M4.8 19.8a7.4 7.4 0 0 1 14.4 0" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/>
+          </svg>
+          <svg class="icon-filled" width="19" height="19" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <circle cx="12" cy="8" r="4" fill="currentColor"/>
+            <path d="M4 20.2a8 8 0 0 1 16 0" fill="currentColor"/>
+          </svg>
+          <span>Perfil</span>
+        </a>
+      </nav>
+    </main>
+
+    <div class="sheet-backdrop" id="detailSheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" aria-hidden="true">
+      <div class="sheet-panel">
+        <div class="sheet-handle-bar"></div>
+        <h2 class="dialog-title" id="sheetTitle">Detalle del reporte</h2>
+        <p class="dialog-body" id="sheetAddr" style="margin-bottom:0;"></p>
+        <div class="sheet-kv-grid" id="sheetKv"></div>
+        <div style="display:flex;gap:8px;">
+          <button type="button" class="c3-btn c3-btn-tonal c3-btn-sm" style="flex:1;" id="closeSheetBtn">Cerrar</button>
+          <a href="estado.html" class="c3-btn c3-btn-brand c3-btn-sm" style="flex:1;display:none;" id="trackActiveBtn">Seguir en mapa</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const ICONS = {
+      POLICIA: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M12 2.5L4.5 5.6V11.2C4.5 16.1 7.7 20.5 12 21.8C16.3 20.5 19.5 16.1 19.5 11.2V5.6L12 2.5Z" fill="currentColor" fill-opacity="0.12" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M12 8.2L13 10.3L15.3 10.6L13.6 12.2L14 14.5L12 13.4L10 14.5L10.4 12.2L8.7 10.6L11 10.3L12 8.2Z" fill="currentColor"/></svg>',
+      SALUD: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none"><rect x="3" y="3" width="18" height="18" rx="5" fill="currentColor" fill-opacity="0.12" stroke="currentColor" stroke-width="1.65"/><path d="M12 7.8v8.4M7.8 12h8.4" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/></svg>',
+      BOMBEROS: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M12.8 2.8C13.6 5.9 18 8 18 13.1C18 16.9 15.3 20 12 20C8.7 20 6 16.9 6 13.1C6 10.6 7.1 8.6 8.5 7.2C8.7 8.7 9.6 9.6 10.7 10C10.5 7.3 11.4 4.8 12.8 2.8Z" fill="currentColor" fill-opacity="0.14" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round"/></svg>'
+    };
+
+    const items = [
+      {
+        id: '#C3-2026-0842',
+        tipo: 'POLICIA',
+        tipoCls: 'police',
+        title: 'Policía y Serenazgo',
+        estado: 'DESPACHADA',
+        statusLabel: 'En camino',
+        statusCls: 'active',
+        active: true,
+        addr: 'Av. Nicolás Ayllón 1420, Chaclacayo',
+        date: 'Hoy · 14:35',
+        unit: 'Unidad SER-04',
+        duration: 'ETA 3 min'
+      },
+      {
+        id: '#C3-2026-0819',
+        tipo: 'SALUD',
+        tipoCls: 'health',
+        title: 'Urgencia SAMU',
+        estado: 'RESUELTA',
+        statusLabel: 'Resuelta',
+        statusCls: 'done',
+        active: false,
+        addr: 'Jr. Los Laureles 214, Urb. Santa Inés',
+        date: '19 Dic · 18:12',
+        unit: 'Ambulancia SAMU-02',
+        duration: 'Atendida en 6 min'
+      },
+      {
+        id: '#C3-2026-0794',
+        tipo: 'BOMBEROS',
+        tipoCls: 'fire',
+        title: 'Bomberos CGBVP',
+        estado: 'CANCELADA',
+        statusLabel: 'Cancelada',
+        statusCls: 'cancel',
+        active: false,
+        addr: 'Av. La Floresta cdra. 4',
+        date: '11 Dic · 09:44',
+        unit: 'Sin despacho',
+        duration: 'Cierre en 1 min'
+      },
+      {
+        id: '#C3-2026-0741',
+        tipo: 'POLICIA',
+        tipoCls: 'police',
+        title: 'Policía y Serenazgo',
+        estado: 'RESUELTA',
+        statusLabel: 'Resuelta',
+        statusCls: 'done',
+        active: false,
+        addr: 'Parque Central de Chaclacayo',
+        date: '02 Dic · 21:08',
+        unit: 'Unidad SER-01',
+        duration: 'Atendida en 4 min'
+      }
+    ];
+
+    const listEl = document.getElementById('reportList');
+    const emptyView = document.getElementById('emptyView');
+    const countPill = document.getElementById('countPill');
+    const searchInput = document.getElementById('searchInput');
+    let currentFilter = 'ALL';
+
+    function openDetail(item, triggerEl) {
+      document.getElementById('sheetTitle').textContent = `${item.title} · ${item.statusLabel}`;
+      document.getElementById('sheetAddr').textContent = `${item.id} · ${item.addr}`;
+      document.getElementById('sheetKv').innerHTML = `
+        <div class="kv-cell"><span>Fecha y hora</span><strong>${item.date}</strong></div>
+        <div class="kv-cell"><span>Unidad</span><strong>${item.unit}</strong></div>
+        <div class="kv-cell"><span>Estado</span><strong>${item.estado}</strong></div>
+        <div class="kv-cell"><span>Respuesta</span><strong>${item.duration}</strong></div>
+      `;
+      const trackBtn = document.getElementById('trackActiveBtn');
+      if (item.active) {
+        trackBtn.style.display = 'inline-flex';
+        trackBtn.onclick = (ev) => {
+          ev.preventDefault();
+          goProto('estado.html', { tipo: item.tipo, estado: item.estado });
+        };
+      } else {
+        trackBtn.style.display = 'none';
+      }
+      openOverlay('detailSheet', triggerEl);
+    }
+
+    function render() {
+      const q = searchInput.value.trim().toLowerCase();
+      const filtered = items.filter((item) => {
+        if (currentFilter === 'ACTIVE' && !item.active) return false;
+        if (currentFilter === 'DONE' && item.active) return false;
+        if (!q) return true;
+        return `${item.id} ${item.title} ${item.addr} ${item.date} ${item.statusLabel}`.toLowerCase().includes(q);
+      });
+
+      countPill.textContent = `${filtered.length} ${filtered.length === 1 ? 'reporte' : 'reportes'}`;
+      listEl.innerHTML = '';
+
+      if (filtered.length === 0) {
+        emptyView.classList.add('show');
+        return;
+      }
+      emptyView.classList.remove('show');
+
+      filtered.forEach((item) => {
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = 'report-card';
+        card.innerHTML = `
+          <div class="rep-tile ${item.tipoCls}" aria-hidden="true">${ICONS[item.tipo]}</div>
+          <div class="rep-body">
+            <div class="rep-top">
+              <span class="rep-title">${item.title}</span>
+              <span class="rep-status ${item.statusCls}">${item.statusLabel}</span>
+            </div>
+            <div class="rep-meta">${item.addr}</div>
+            <div class="rep-time">${item.id} · ${item.date} · ${item.unit}</div>
+          </div>
+        `;
+        card.addEventListener('click', () => {
+          if (item.active) {
+            goProto('estado.html', { tipo: item.tipo, estado: item.estado });
+          } else {
+            openDetail(item, card);
+          }
+        });
+        listEl.appendChild(card);
+      });
+    }
+
+    document.querySelectorAll('.filter-chip').forEach((chip) => {
+      chip.addEventListener('click', () => {
+        currentFilter = chip.dataset.filter;
+        document.querySelectorAll('.filter-chip').forEach((c) => {
+          const isMatch = c === chip;
+          c.classList.toggle('active', isMatch);
+          c.setAttribute('aria-selected', String(isMatch));
+        });
+        render();
+      });
+    });
+
+    searchInput.addEventListener('input', render);
+    document.getElementById('closeSheetBtn').addEventListener('click', () => closeOverlays());
+
+    render();
+    if (getProtoParam('sheet', '') === '1') {
+      openDetail(items[1]);
+    }
+  </script>
+</body>
+</html>

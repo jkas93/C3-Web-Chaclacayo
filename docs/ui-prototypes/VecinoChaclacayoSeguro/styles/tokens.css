@@ -1,0 +1,254 @@
+@font-face {
+  font-family: 'IBM Plex Sans';
+  src: url('../assets/fonts/ibm_plex_sans_var.ttf') format('truetype');
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Instrument Sans';
+  src: url('../assets/fonts/instrument_sans_var.ttf') format('truetype');
+  font-weight: 400 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'DM Sans';
+  src: url('../assets/fonts/dmsans_var.ttf') format('truetype');
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Inter';
+  src: url('../assets/fonts/inter_regular.ttf') format('truetype');
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Inter';
+  src: url('../assets/fonts/inter_medium.ttf') format('truetype');
+  font-weight: 500;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Inter';
+  src: url('../assets/fonts/inter_semibold.ttf') format('truetype');
+  font-weight: 600;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Inter';
+  src: url('../assets/fonts/inter_bold.ttf') format('truetype');
+  font-weight: 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'JetBrains Mono';
+  src: url('../assets/fonts/jetbrains_mono_semibold.ttf') format('truetype');
+  font-weight: 600;
+  font-display: swap;
+}
+
+/* ==========================================================================
+   Propuesta Aprobada (Default): Marfil & Ónix + IBM Plex Sans
+   ========================================================================== */
+:root {
+  --brand-primary: #18181B;
+  --brand-primary-top: #27272A;
+  --brand-soft: #EFECE6;
+  --brand-on-soft: #18181B;
+  --brand-ink-on-primary: #FFFFFF;
+  --hero-glow: #EFECE6;
+
+  --sos-hero-bg: #18181B;
+  --sos-hero-border: rgba(255, 255, 255, 0.10);
+  --sos-hero-ink: #FFFFFF;
+  --sos-hero-muted: rgba(255, 255, 255, 0.72);
+  --sos-pill-bg: #DC2626;
+  --sos-pill-ink: #FFFFFF;
+
+  --bg-app: #F8F7F4;
+  --surface-card: #FFFFFF;
+  --surface-subtle: #EFECE6;
+  --surface-input: #F4F2ED;
+  --surface-ribbon: #FAF9F6;
+  --border-subtle: rgba(24, 24, 27, 0.09);
+  --border-strong: rgba(24, 24, 27, 0.18);
+  --border-input: #9CA3AF;
+
+  --text-primary: #18181B;
+  --text-secondary: #52525B;
+  --text-muted: #71717A;
+
+  --alert-red: #DC2626;
+  --alert-red-text: #B91C1C;
+  --alert-red-soft: #FEF2F2;
+  --warning-orange: #D97706;
+  --warning-text: #92400E;
+  --warning-amber-soft: #FFFBEB;
+  --success-green: #047857;
+  --success-green-soft: #ECFDF5;
+
+  --coaction-violet: #6D28D9;
+  --coaction-bg-soft: #F5F3FF;
+
+  /* Emblemas de emergencia de alto contraste */
+  --service-police: #18181B;
+  --service-police-bg: #EFECE6;
+  --service-health: #0F766E;
+  --service-health-bg: #F0F9F8;
+  --service-fire: #B45309;
+  --service-fire-bg: #FDF7ED;
+
+  --state-pending: #B91C1C;
+  --state-en-route: #92400E;
+  --state-on-site: #0F766E;
+  --state-escalated: #92400E;
+  --state-cancelled: #52525B;
+
+  /* Cartografía diurna limpia */
+  --map-terrain: #F2F1ED;
+  --map-block: #E5E4DF;
+  --map-building: #DCDAD3;
+  --map-road-minor: #FFFFFF;
+  --map-road-base: #FFFFFF;
+  --map-highway-case: #D6CEBA;
+  --map-highway: #FDE9B2;
+  --map-park: #DCEAD6;
+  --map-water: #C8E3E6;
+  --map-label: #374151;
+  --route-color: #18181B;
+  --route-halo: rgba(24, 24, 27, 0.16);
+
+  /* 4dp / 8dp Spatial System */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 20px;
+  --sp-6: 24px;
+  --sp-8: 32px;
+
+  /* Radii & Targets */
+  --radius-sm: 10px;
+  --radius-control: 12px;
+  --radius-tile: 10px;
+  --radius-card: 18px;
+  --radius-panel: 24px;
+  --radius-pill: 999px;
+  --touch-min: 48px;
+  --cta-height: 52px;
+
+  --shadow-card: 0 1px 2px rgba(24, 24, 27, 0.04), 0 6px 18px rgba(24, 24, 27, 0.04);
+  --shadow-float: 0 12px 32px rgba(24, 24, 27, 0.14), 0 2px 6px rgba(24, 24, 27, 0.06);
+  --shadow-cta: 0 8px 18px rgba(24, 24, 27, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+
+  --font-display: 'IBM Plex Sans', 'Inter', system-ui, sans-serif;
+  --font-sans: 'IBM Plex Sans', 'Inter', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+}
+
+/* ==========================================================================
+   Alternativa: Alabastro & Pizarra — Precisión Institucional Suiza
+   ========================================================================== */
+[data-theme="pizarra"] {
+  --brand-primary: #111827;
+  --brand-primary-top: #1F2937;
+  --brand-soft: #EEF0F3;
+  --brand-on-soft: #111827;
+  --hero-glow: #ECEEF2;
+
+  --sos-hero-bg: #111827;
+  --sos-pill-bg: #DC2626;
+
+  --bg-app: #F5F6F7;
+  --surface-subtle: #EDEEF1;
+  --surface-input: #F3F4F6;
+  --surface-ribbon: #FAFAFB;
+  --border-subtle: rgba(17, 24, 39, 0.08);
+  --border-strong: rgba(17, 24, 39, 0.18);
+  --text-primary: #111827;
+  --text-secondary: #4B5563;
+  --text-muted: #6B7280;
+  --route-color: #111827;
+  --route-halo: rgba(17, 24, 39, 0.16);
+}
+
+/* ==========================================================================
+   Propuesta 3: Perla & Borgoña — Autoridad Cívica Ejecutiva (Cero Rosa)
+   ========================================================================== */
+[data-theme="borgona"] {
+  --brand-primary: #7F1D1D;
+  --brand-primary-top: #991B1B;
+  --brand-soft: #F3EAEA;
+  --brand-on-soft: #7F1D1D;
+  --hero-glow: #ECE9E6;
+
+  --sos-hero-bg: #7F1D1D;
+  --sos-pill-bg: #DC2626;
+
+  --bg-app: #F7F6F4;
+  --surface-subtle: #EEECE9;
+  --surface-input: #F4F2F0;
+  --surface-ribbon: #FAF9F8;
+  --border-subtle: rgba(28, 25, 23, 0.09);
+  --border-strong: rgba(28, 25, 23, 0.18);
+  --text-primary: #1C1917;
+  --text-secondary: #57534E;
+  --text-muted: #78716C;
+  --route-color: #7F1D1D;
+  --route-halo: rgba(127, 29, 29, 0.18);
+  --shadow-cta: 0 8px 18px rgba(127, 29, 29, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+
+/* ==========================================================================
+   Tipografías Alternativas Seleccionables (Pesos reales sin faux-bold)
+   ========================================================================== */
+[data-font="instrument"] {
+  --font-display: 'Instrument Sans', 'Inter', system-ui, sans-serif;
+  --font-sans: 'Inter', system-ui, sans-serif;
+}
+[data-font="dmsans"] {
+  --font-display: 'DM Sans', 'Inter', system-ui, sans-serif;
+  --font-sans: 'DM Sans', 'Inter', system-ui, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.45;
+  background: var(--bg-app);
+  color: var(--text-primary);
+  min-height: 100%;
+  color-scheme: light;
+  scrollbar-width: none;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; }
+
+h1, h2, h3, .c3-display {
+  font-family: var(--font-display);
+  letter-spacing: -0.02em;
+  line-height: 1.18;
+  text-wrap: balance;
+}
+
+p { text-wrap: pretty; }
+
+.c3-num {
+  font-family: var(--font-display);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.025em;
+}
+
+.c3-tabular {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}

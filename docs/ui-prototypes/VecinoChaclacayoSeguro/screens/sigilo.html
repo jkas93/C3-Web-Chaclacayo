@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vecino Seguro — Pantalla de Sigilo</title>
+  <link rel="stylesheet" href="../styles/tokens.css" />
+  <link rel="stylesheet" href="../styles/vecino.css" />
+  <script src="../styles/theme.js"></script>
+  <style>
+    .sigilo-stage {
+      background: #000000;
+      border-color: #18181B;
+    }
+
+    .sigilo-canvas {
+      flex: 1;
+      background: #000000;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .hotspot {
+      position: absolute;
+      right: 12px;
+      bottom: 12px;
+      width: 72px;
+      height: 72px;
+      border-radius: 18px;
+      background: transparent;
+      border: none;
+      cursor: pointer;
+    }
+
+    .hotspot.hint {
+      border: 1.5px dashed rgba(255, 255, 255, 0.28);
+    }
+
+    .hint-badge {
+      position: absolute;
+      bottom: 92px;
+      right: 16px;
+      background: rgba(20, 20, 24, 0.94);
+      color: #D4D4D8;
+      font-size: 11.5px;
+      line-height: 1.4;
+      padding: 9px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid #2E2E36;
+      max-width: 224px;
+      display: none;
+    }
+    .hint-badge.show { display: block; }
+
+    .dark-input {
+      width: 100%;
+      height: 52px;
+      border-radius: var(--radius-sm);
+      border: 1.5px solid #3F3F46;
+      background: #09090B;
+      color: #FFFFFF;
+      font-family: var(--font-mono);
+      font-size: 20px;
+      font-weight: 700;
+      text-align: center;
+      letter-spacing: 0.4em;
+      outline: none;
+    }
+    .dark-input:focus {
+      border-color: #F4F4F5;
+      box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.14);
+    }
+
+    .pin-err {
+      margin-top: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #FCA5A5;
+      display: none;
+    }
+    .pin-err.show { display: block; }
+  </style>
+</head>
+<body class="standalone">
+  <div class="phone-stage sigilo-stage">
+    <main class="screen-main sigilo-canvas" aria-label="Pantalla apagada simulada en modo sigilo">
+      <div class="hint-badge" id="hintBadge">
+        <strong style="color:#FFFFFF;">Modo Sigilo C3 activo</strong><br />
+        Alerta silenciosa enviada a Central C3. Toca 5 veces la esquina inferior derecha (&le; 1.5 s) para salir.
+      </div>
+
+      <button type="button" class="hotspot" id="hotspot" aria-label="Zona de salida de modo sigilo"></button>
+    </main>
+
+    <div class="dialog-backdrop" id="pinDialog" role="dialog" aria-modal="true" aria-labelledby="sigiloTitle" aria-hidden="true">
+      <div class="dialog-card dark">
+        <h2 class="dialog-title" id="sigiloTitle">Desactivar modo sigilo</h2>
+        <p class="dialog-body" style="color:#A1A1AA;">Ingresa tu PIN normal de 4 dígitos. El PIN de coacción (9110) mantiene la pantalla oculta por seguridad.</p>
+
+        <input id="pinInput" class="dark-input" type="password" inputmode="numeric" maxlength="4" placeholder="••••" data-autofocus aria-label="PIN de 4 dígitos" />
+        <div class="pin-err" id="pinErr" role="alert">PIN inválido o bloqueado por seguridad.</div>
+
+        <div class="dialog-actions" style="margin-top:16px;">
+          <button type="button" class="text-btn" style="color:#A1A1AA;" id="cancelSigilo">Cancelar</button>
+          <button type="button" class="c3-btn c3-btn-sm" style="background:#FFFFFF;color:#18181B;" id="confirmSigilo">Confirmar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const hotspot = document.getElementById('hotspot');
+    const hintBadge = document.getElementById('hintBadge');
+    const pinInput = document.getElementById('pinInput');
+    const pinErr = document.getElementById('pinErr');
+
+    if (getProtoParam('hint', '') === '1') {
+      hotspot.classList.add('hint');
+      hintBadge.classList.add('show');
+    }
+
+    if (getProtoParam('dialog', '') === '1') {
+      openOverlay('pinDialog', hotspot);
+    }
+
+    let taps = 0;
+    let firstTapTs = 0;
+    hotspot.addEventListener('click', () => {
+      const now = Date.now();
+      if (!firstTapTs || now - firstTapTs > 1500) {
+        taps = 1;
+        firstTapTs = now;
+      } else {
+        taps += 1;
+      }
+      if (taps >= 5) {
+        taps = 0;
+        firstTapTs = 0;
+        pinInput.value = '';
+        pinErr.classList.remove('show');
+        openOverlay('pinDialog', hotspot);
+      }
+    });
+
+    pinInput.addEventListener('input', () => {
+      pinInput.value = pinInput.value.replace(/\D/g, '').slice(0, 4);
+      pinErr.classList.remove('show');
+    });
+
+    document.getElementById('cancelSigilo').addEventListener('click', () => closeOverlays());
+
+    function checkExitPin() {
+      const val = pinInput.value.trim();
+      if (val.length !== 4 || val === '9110') {
+        pinErr.classList.add('show');
+        return;
+      }
+      goProto('pin.html');
+    }
+
+    document.getElementById('confirmSigilo').addEventListener('click', checkExitPin);
+    pinInput.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Enter') checkExitPin();
+    });
+  </script>
+</body>
+</html>

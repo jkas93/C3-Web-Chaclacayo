@@ -46,3 +46,13 @@ jobs:
       - name: Ejecutar Unit Tests y Lint Debug
         working-directory: apps/android
         run: ./gradlew :core-c3:testDebugUnitTest :patrullaje-app:testDebugUnitTest :vecino-app:testDebugUnitTest :patrullaje-app:lintDebug :vecino-app:lintDebug --stacktrace
+
+      - name: Validar compilación Release (firma y Play Integrity)
+        working-directory: apps/android
+        env:
+          RELEASE_STORE_FILE: ${{ secrets.RELEASE_STORE_FILE }}
+          RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          MAPS_API_KEY: ${{ secrets.MAPS_API_KEY }}
+        run: ./gradlew :patrullaje-app:assembleRelease :vecino-app:assembleRelease --stacktrace

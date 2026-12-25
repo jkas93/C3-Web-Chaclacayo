@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Alerta entrante — C3 Patrullaje</title>
+  <link rel="stylesheet" href="../styles/tokens.css" />
+  <link rel="stylesheet" href="../styles/patrullaje.css" />
+  <script src="../styles/theme.js"></script>
+  <style>
+    .alert-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 13px;
+      border-radius: var(--radius-pill);
+      background: var(--alert-red-soft);
+      color: var(--alert-red-text);
+      font-family: var(--font-display);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+    }
+    .svc-icon-wrap {
+      width: 54px;
+      height: 54px;
+      border-radius: 16px;
+      background: var(--brand-soft);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .hero-kpi {
+      display: grid;
+      grid-template-columns: 1fr 1px 1fr;
+      align-items: center;
+      background: #FFFFFF;
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-card);
+      padding: 22px var(--sp-4);
+      box-shadow: var(--shadow-card);
+    }
+    .cit-avatar {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: var(--surface-subtle);
+      color: var(--text-primary);
+      font-family: var(--font-display);
+      font-size: 13px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    /* Declarative Coaction Stealth Mode */
+    .phone-stage.stealth {
+      background: var(--coaction-bg-dark);
+    }
+    .phone-stage.stealth .android-statusbar {
+      background: var(--coaction-bg-dark);
+      color: #FFFFFF;
+    }
+    .phone-stage.stealth #alarmBadge { color: #DDD6FE !important; }
+    .phone-stage.stealth .alert-pill {
+      background: rgba(139, 92, 246, 0.28);
+      color: #FFFFFF;
+    }
+    .phone-stage.stealth .svc-icon-wrap { background: rgba(139, 92, 246, 0.28); }
+    .phone-stage.stealth #svcImg { filter: brightness(0) invert(1); }
+    .phone-stage.stealth #svcTag { color: #DDD6FE !important; }
+    .phone-stage.stealth #headline { color: #FFFFFF !important; }
+    .phone-stage.stealth #subtext { color: #EDE9FE !important; }
+    .phone-stage.stealth .hero-kpi,
+    .phone-stage.stealth #citizenStrip {
+      background: var(--coaction-surface-dark);
+      border-color: rgba(167, 139, 250, 0.35);
+    }
+    .phone-stage.stealth #etaLbl,
+    .phone-stage.stealth #distLbl,
+    .phone-stage.stealth #citLbl { color: #DDD6FE !important; }
+    .phone-stage.stealth #etaVal,
+    .phone-stage.stealth #citVal,
+    .phone-stage.stealth #etaUnit,
+    .phone-stage.stealth #distUnit { color: #FFFFFF !important; }
+    .phone-stage.stealth #distVal { color: #C4B5FD !important; }
+    .phone-stage.stealth #kpiDiv { background: #5B21B6 !important; }
+    .phone-stage.stealth .cit-avatar {
+      background: rgba(167, 139, 250, 0.24);
+      color: #FFFFFF;
+    }
+    .phone-stage.stealth #mapBtn {
+      background: rgba(255, 255, 255, 0.16);
+      color: #FFFFFF;
+    }
+  </style>
+</head>
+<body class="standalone">
+  <div id="stage" class="phone-stage">
+    <div id="statusBar" class="android-statusbar" aria-hidden="true">
+      <span>13:59</span>
+      <span>LTE · 94%</span>
+    </div>
+
+    <main class="screen-main">
+      <div class="screen-scroll" style="padding:18px 20px 24px;justify-content:space-between;gap:16px;">
+        <div>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+            <div id="topPill" class="alert-pill">
+              <span class="radar-dot" style="background:currentColor;"></span>
+              <span id="pillLabel">DESPACHO TÁCTICO</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <span id="alarmBadge" aria-live="polite" style="font-family:var(--font-display);font-size:12px;font-weight:700;color:var(--alert-red-text);">Sirena activa</span>
+              <span class="priority-badge" aria-label="Prioridad 1">P1</span>
+            </div>
+          </div>
+
+          <div style="display:flex;align-items:center;gap:14px;margin-top:22px;">
+            <div class="svc-icon-wrap">
+              <img id="svcImg" src="../assets/ic_c3_service_police.svg" alt="" style="width:28px;height:28px;" />
+            </div>
+            <div>
+              <div id="svcTag" style="font-family:var(--font-display);font-size:12px;font-weight:700;color:var(--text-secondary);letter-spacing:0.04em;">POLICÍA · CENTRAL C3</div>
+              <h1 id="headline" style="margin:2px 0 0;font-size:26px;font-weight:800;color:var(--text-primary);">Nueva emergencia</h1>
+            </div>
+          </div>
+
+          <p id="subtext" style="margin:12px 0 0;font-size:14px;line-height:1.5;color:var(--text-secondary);">
+            Diríjase de inmediato al punto marcado. El vecino espera asistencia.
+          </p>
+        </div>
+
+        <!-- High-Legibility Glance Block -->
+        <div style="display:flex;flex-direction:column;gap:12px;">
+          <div class="hero-kpi">
+            <div style="text-align:center;">
+              <div id="etaLbl" style="font-family:var(--font-display);font-size:12px;font-weight:700;color:var(--text-secondary);letter-spacing:0.04em;margin-bottom:4px;">ETA</div>
+              <div id="etaVal" class="c3-num" style="font-size:38px;font-weight:800;line-height:1;color:var(--text-primary);">2 <span id="etaUnit" style="font-size:16px;font-weight:700;color:var(--text-secondary);">min</span></div>
+            </div>
+            <div id="kpiDiv" style="height:48px;background:var(--border-subtle);"></div>
+            <div style="text-align:center;">
+              <div id="distLbl" style="font-family:var(--font-display);font-size:12px;font-weight:700;color:var(--text-secondary);letter-spacing:0.04em;margin-bottom:4px;">DISTANCIA</div>
+              <div id="distVal" class="c3-num" style="font-size:38px;font-weight:800;line-height:1;color:var(--brand-primary);">620 <span id="distUnit" style="font-size:16px;font-weight:700;color:var(--text-secondary);">m</span></div>
+            </div>
+          </div>
+
+          <div id="citizenStrip" class="c3-card" style="display:flex;align-items:center;gap:12px;padding:14px 16px;">
+            <div class="cit-avatar" aria-hidden="true">MQ</div>
+            <div style="flex:1;min-width:0;">
+              <strong id="citVal" style="display:block;font-family:var(--font-display);font-size:14.5px;font-weight:700;color:var(--text-primary);">María Elena Quispe</strong>
+              <span id="citLbl" style="font-size:12.5px;color:var(--text-secondary);">Av. Nicolás Ayllón · Chaclacayo</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bottom Ergonomic Pill Controls -->
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          <a id="acceptBtn" href="detalle.html" class="c3-btn c3-btn-brand c3-btn-lg">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2L4.5 20.29l.71.71L12 18l6.79 3 .71-.71z"/></svg>
+            <span id="acceptLabel">Aceptar y ver ruta</span>
+          </a>
+          <div style="display:flex;gap:10px;">
+            <button type="button" id="muteBtn" class="c3-btn c3-btn-tonal-amber c3-btn-sm" aria-pressed="false" style="flex:1;padding:0 12px;white-space:nowrap;">Silenciar</button>
+            <a id="mapBtn" href="home.html?estado=EN_SERVICIO" class="c3-btn c3-btn-tonal c3-btn-sm" style="flex:1;padding:0 12px;white-space:nowrap;">Ir al mapa</a>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const params = new URLSearchParams(location.search);
+    const isCoaccion = params.get('coaccion') === '1';
+
+    if (isCoaccion) {
+      document.getElementById('stage').classList.add('stealth');
+      document.getElementById('alarmBadge').textContent = 'Sin sirena';
+      document.getElementById('pillLabel').textContent = 'ALERTA SILENCIOSA · COACCIÓN';
+      document.getElementById('headline').textContent = 'Proceder con sigilo';
+      document.getElementById('subtext').textContent = 'Código de amenaza activado. No use sirena ni llame por teléfono al aproximarse.';
+      document.getElementById('acceptBtn').className = 'c3-btn c3-btn-white c3-btn-lg';
+      document.getElementById('acceptBtn').href = 'detalle.html?coaccion=1';
+      document.getElementById('acceptLabel').textContent = 'Atender con sigilo';
+      document.getElementById('muteBtn').style.display = 'none';
+    } else {
+      let muted = false;
+      document.getElementById('muteBtn').addEventListener('click', function () {
+        muted = !muted;
+        this.setAttribute('aria-pressed', String(muted));
+        this.textContent = muted ? 'Reactivar' : 'Silenciar';
+        this.className = 'c3-btn c3-btn-sm ' + (muted ? 'c3-btn-surface' : 'c3-btn-tonal-amber');
+        document.getElementById('alarmBadge').style.color = muted ? 'var(--text-secondary)' : 'var(--alert-red-text)';
+        document.getElementById('alarmBadge').textContent = muted ? 'Silenciada' : 'Sirena activa';
+      });
+    }
+  </script>
+</body>
+</html>

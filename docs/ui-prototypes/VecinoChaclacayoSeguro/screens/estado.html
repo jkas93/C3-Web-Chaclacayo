@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vecino Seguro — Seguimiento en Vivo</title>
+  <link rel="stylesheet" href="../styles/tokens.css" />
+  <link rel="stylesheet" href="../styles/vecino.css" />
+  <script src="../styles/theme.js"></script>
+  <style>
+    .map-layout {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .map-top-bar {
+      position: absolute;
+      top: 38px;
+      left: var(--sp-3);
+      right: var(--sp-3);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      z-index: 20;
+      pointer-events: none;
+    }
+    .map-top-bar > * { pointer-events: auto; }
+
+    .top-status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 44px;
+      padding: 6px 14px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.96);
+      border: 1px solid var(--border-strong);
+      box-shadow: var(--shadow-float);
+      font-family: var(--font-display);
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text-primary);
+      max-width: 265px;
+    }
+
+    .fresh-pill {
+      margin-left: 4px;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .map-fabs-col {
+      position: absolute;
+      right: var(--sp-3);
+      top: 94px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      z-index: 20;
+    }
+
+    .citizen-pin {
+      position: absolute;
+      left: 34%;
+      top: 52%;
+      transform: translate(-50%, -50%);
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--brand-primary);
+      border: 3.5px solid #FFFFFF;
+      box-shadow: 0 0 0 12px var(--route-halo), 0 6px 16px rgba(17, 24, 39, 0.25);
+      z-index: 8;
+    }
+
+    .unit-marker {
+      position: absolute;
+      left: 69%;
+      top: 29%;
+      transform: translate(-50%, -50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      z-index: 9;
+      transition: opacity 0.2s ease;
+    }
+    .unit-marker.hidden { opacity: 0; pointer-events: none; }
+
+    .unit-marker-badge {
+      width: 42px;
+      height: 42px;
+      border-radius: 14px;
+      background: #FFFFFF;
+      border: 2px solid var(--brand-primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: var(--shadow-float);
+    }
+
+    .unit-marker-tag {
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: var(--brand-primary);
+      color: #FFFFFF;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 600;
+      box-shadow: var(--shadow-card);
+    }
+
+    .tracking-panel {
+      background: var(--surface-card);
+      border-top: 1px solid var(--border-subtle);
+      border-radius: var(--radius-panel) var(--radius-panel) 0 0;
+      padding: 10px var(--sp-4) 16px;
+      margin-top: -20px;
+      position: relative;
+      z-index: 25;
+      box-shadow: 0 -10px 30px rgba(17, 24, 39, 0.12);
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      transition: transform 0.2s ease;
+    }
+    .tracking-panel.collapsed { display: none; }
+
+    .exit-full-btn {
+      position: absolute;
+      left: var(--sp-4);
+      right: var(--sp-4);
+      bottom: var(--sp-5);
+      z-index: 30;
+      display: none;
+    }
+    .exit-full-btn.show { display: inline-flex; }
+
+    .stepper {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+
+    .step-item {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      align-items: flex-start;
+    }
+
+    .step-bar {
+      width: 100%;
+      height: 4px;
+      border-radius: var(--radius-pill);
+      background: var(--surface-subtle);
+    }
+    .step-item.done .step-bar { background: var(--success-green); }
+    .step-item.active .step-bar { background: var(--brand-primary); }
+    .step-item.warn .step-bar { background: var(--warning-orange); }
+    .step-item.cancelled .step-bar { background: var(--text-muted); }
+
+    .step-lbl {
+      font-family: var(--font-display);
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+    .step-item.active .step-lbl,
+    .step-item.done .step-lbl { color: var(--text-primary); }
+
+    .unit-card {
+      background: var(--bg-app);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-control);
+      padding: 11px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .unit-left {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      min-width: 0;
+    }
+
+    .vehicle-box {
+      width: 42px;
+      height: 42px;
+      border-radius: 10px;
+      background: #FFFFFF;
+      border: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .unit-name {
+      font-family: var(--font-display);
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .unit-plate {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    .audio-pill {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 11px;
+      border-radius: var(--radius-sm);
+      background: var(--surface-ribbon);
+      border: 1px solid var(--border-subtle);
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--text-secondary);
+    }
+
+    .panel-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+  </style>
+</head>
+<body class="standalone">
+  <div class="phone-stage">
+    <div class="android-statusbar overlay">
+      <span>14:37</span>
+      <span>GPS · Seguimiento C3</span>
+    </div>
+
+    <main class="screen-main map-layout">
+      <div class="citizen-map" id="citizenMap">
+        <svg class="map-canvas" viewBox="0 0 412 520" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <g class="block">
+            <rect x="22" y="26" width="102" height="74" rx="4" />
+            <rect x="148" y="24" width="112" height="76" rx="4" />
+            <rect x="284" y="26" width="104" height="84" rx="4" />
+            <rect x="24" y="132" width="100" height="90" rx="4" />
+            <rect x="286" y="142" width="102" height="92" rx="4" />
+            <rect x="22" y="286" width="106" height="96" rx="4" />
+            <rect x="150" y="294" width="112" height="82" rx="4" />
+            <rect x="286" y="286" width="104" height="90" rx="4" />
+          </g>
+
+          <g class="building">
+            <rect x="34" y="38" width="42" height="24" rx="2" />
+            <rect x="82" y="42" width="30" height="44" rx="2" />
+            <rect x="160" y="36" width="52" height="26" rx="2" />
+            <rect x="218" y="38" width="30" height="48" rx="2" />
+            <rect x="296" y="40" width="46" height="28" rx="2" />
+            <rect x="298" y="156" width="40" height="32" rx="2" />
+            <rect x="344" y="160" width="32" height="54" rx="2" />
+            <rect x="36" y="146" width="44" height="30" rx="2" />
+            <rect x="40" y="302" width="52" height="34" rx="2" />
+            <rect x="166" y="308" width="48" height="30" rx="2" />
+          </g>
+
+          <rect class="park" x="150" y="132" width="112" height="90" rx="10" />
+          <circle cx="176" cy="158" r="10" fill="rgba(4,120,87,0.16)" />
+          <circle cx="236" cy="196" r="12" fill="rgba(4,120,87,0.16)" />
+          <circle cx="206" cy="177" r="16" fill="none" stroke="rgba(255,255,255,0.55)" stroke-width="2" />
+
+          <path class="water" d="M-12 418 Q115 390 225 422 T428 402 L428 452 Q232 470 112 436 T-12 456 Z" />
+
+          <path class="road-minor" d="M74 0 V520 M206 0 V520 M336 0 V520 M0 116 H412 M0 390 H412" stroke-width="5" />
+          <path class="road-base" d="M138 0 V520 M274 0 V520 M0 274 H412" stroke-width="9" />
+          <path class="road-highway-case" d="M-10 248 Q165 228 422 252" stroke-width="19" />
+          <path class="road-highway" d="M-10 248 Q165 228 422 252" stroke-width="14" />
+
+          <path id="routePath" d="M284 150 L274 248 L138 248 L138 270" fill="none" stroke="var(--route-color)" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="8 6" />
+
+          <text class="map-label" x="174" y="180">Parque Central</text>
+          <text class="map-label" x="72" y="242">Av. Nicolás Ayllón · Carretera Central</text>
+          <text class="map-label" x="282" y="438">Río Rímac</text>
+        </svg>
+
+        <div class="citizen-pin" title="Tu ubicación"></div>
+
+        <div class="unit-marker" id="unitMarker">
+          <div class="unit-marker-badge">
+            <img id="vehicleImg" src="../assets/ic_vehicle_police.svg" width="22" height="22" alt="Unidad asignada" />
+          </div>
+          <span class="unit-marker-tag" id="unitMarkerTag">SER-04</span>
+        </div>
+
+        <div class="map-top-bar">
+          <a href="home.html" class="c3-back-btn" style="background:rgba(255,255,255,0.96);box-shadow:var(--shadow-float);" aria-label="Volver a inicio">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M15 6l-6 6 6 6" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </a>
+          <div class="top-status-pill" id="topBubble">
+            <span class="radar-dot" id="bubbleDot" style="background:var(--success-green);"></span>
+            <span id="bubbleText">Unidad despachada</span>
+            <span class="fresh-pill" id="freshPill">Hace 4 s</span>
+          </div>
+        </div>
+
+        <div class="map-fabs-col">
+          <button type="button" class="map-fab" id="centerMapBtn" aria-label="Centrar mapa">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <circle cx="12" cy="12" r="2.75" stroke="currentColor" stroke-width="1.8"/>
+              <path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+              <circle cx="12" cy="12" r="6.75" stroke="currentColor" stroke-width="1.6"/>
+            </svg>
+          </button>
+          <button type="button" class="map-fab" id="mapModeBtn" aria-label="Cambiar modo de mapa día/noche" aria-pressed="false">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 7.5 7.5 0 1 0 20 14.5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+            </svg>
+          </button>
+        </div>
+
+        <button type="button" class="c3-btn c3-btn-brand exit-full-btn" id="exitFullBtn">
+          Mostrar panel de seguimiento
+        </button>
+      </div>
+
+      <section class="tracking-panel" id="trackPanel" aria-label="Detalle del seguimiento">
+        <div class="sheet-handle-bar" style="margin-bottom:2px;"></div>
+
+        <div class="stepper" id="stepperWrap" aria-label="Progreso de atención"></div>
+
+        <div id="stateBanner" class="state-banner is-success" style="display:none;"></div>
+
+        <div class="unit-card" id="unitSection">
+          <div class="unit-left">
+            <div class="vehicle-box">
+              <img id="panelVehicleImg" src="../assets/ic_vehicle_police.svg" width="24" height="24" alt="" />
+            </div>
+            <div>
+              <div class="unit-name" id="unitName">Unidad SER-04 · Serenazgo</div>
+              <div class="unit-plate" id="unitMeta">Placa EUD-814 · ETA 3 min</div>
+            </div>
+          </div>
+          <a href="tel:999111222" class="c3-btn c3-btn-brand c3-btn-sm" id="callPatrolBtn" style="padding:0 14px;min-height:42px;font-size:12.5px;">
+            Llamar
+          </a>
+        </div>
+
+        <div class="audio-pill" id="audioPill">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" style="color:var(--success-green);flex-shrink:0;" aria-hidden="true">
+            <rect x="9" y="3" width="6" height="11" rx="3" stroke="currentColor" stroke-width="1.8"/>
+            <path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+          <span id="audioText">Respaldo de audio encriptado sincronizado con Central C3</span>
+        </div>
+
+        <div class="panel-actions">
+          <button type="button" class="c3-btn c3-btn-surface c3-btn-sm" id="mainActionBtn">Mapa completo</button>
+          <a href="home.html" class="c3-btn c3-btn-tonal c3-btn-sm">Volver a inicio</a>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const tipo = (getProtoParam('tipo', 'POLICIA') || 'POLICIA').toUpperCase();
+    const estado = (getProtoParam('estado', 'DESPACHADA') || 'DESPACHADA').toUpperCase();
+
+    const VEHICLE_MAP = {
+      POLICIA: '../assets/ic_vehicle_police.svg',
+      SALUD: '../assets/ic_vehicle_health.svg',
+      BOMBEROS: '../assets/ic_vehicle_fire.svg'
+    };
+
+    const UNIT_LABELS = {
+      POLICIA: { tag: 'SER-04', unit: 'Unidad SER-04 · Serenazgo', plate: 'Placa EUD-814 · ETA 3 min' },
+      SALUD: { tag: 'SAMU-02', unit: 'Ambulancia SAMU-02', plate: 'Placa MGP-419 · ETA 5 min' },
+      BOMBEROS: { tag: 'B-115', unit: 'Bomba Chaclacayo B-115', plate: 'Placa BOM-115 · ETA 4 min' }
+    };
+
+    const STATE_CFG = {
+      PENDIENTE: {
+        title: 'Alerta recibida',
+        step: 1,
+        dot: '#B91C1C',
+        fresh: 'Ahora',
+        audio: 'Grabando clip ambiental inicial (15 s)...',
+        showUnit: false,
+        bannerClass: 'is-warning',
+        bannerText: 'Central C3 está asignando la unidad más cercana a tu ubicación.'
+      },
+      PENDIENTE_SIN_UNIDAD: {
+        title: 'Buscando unidad libre',
+        step: 1,
+        dot: '#D97706',
+        fresh: 'Hace 12 s',
+        audio: 'Respaldo de audio sincronizado con Central C3',
+        showUnit: false,
+        bannerClass: 'is-warning',
+        bannerText: 'Todas las unidades locales están atendiendo reportes. Se notificó apoyo distrital.'
+      },
+      DESPACHADA: {
+        title: 'Unidad despachada',
+        step: 3,
+        dot: '#047857',
+        fresh: 'Hace 4 s',
+        audio: 'Respaldo de audio encriptado sincronizado con Central C3',
+        showUnit: true,
+        bannerClass: '',
+        bannerText: ''
+      },
+      EN_SITIO: {
+        title: 'Unidad en el lugar',
+        step: 4,
+        dot: '#0F766E',
+        fresh: 'En punto',
+        audio: 'Respaldo de audio cerrado de forma segura',
+        showUnit: true,
+        bannerClass: 'is-success',
+        bannerText: 'El personal municipal ya llegó al punto de tu alerta.'
+      },
+      ESCALADA: {
+        title: 'Escalada a apoyo externo',
+        step: 3,
+        dot: '#92400E',
+        fresh: 'Hace 1 min',
+        audio: 'Audio compartido con PNP / Bomberos',
+        showUnit: true,
+        bannerClass: 'is-warning',
+        bannerText: 'Central C3 coordinó apoyo adicional para esta emergencia.'
+      },
+      RESUELTA: {
+        title: 'Incidente resuelto',
+        step: 4,
+        dot: '#047857',
+        fresh: 'Finalizada',
+        audio: 'Respaldo archivado en Central C3',
+        showUnit: false,
+        bannerClass: 'is-success',
+        bannerText: 'La atención concluyó correctamente. Puedes revisar el resumen en tu Historial.'
+      },
+      CANCELADA: {
+        title: 'Alerta cancelada',
+        step: 0,
+        dot: '#4B5563',
+        fresh: 'Cerrada',
+        audio: 'Grabación detenida por cierre de reporte',
+        showUnit: false,
+        bannerClass: 'is-danger',
+        bannerText: 'Este incidente fue cancelado antes del arribo.'
+      }
+    };
+
+    const cfg = STATE_CFG[estado] || STATE_CFG.DESPACHADA;
+    const unitInfo = UNIT_LABELS[tipo] || UNIT_LABELS.POLICIA;
+    const vehicleSrc = VEHICLE_MAP[tipo] || VEHICLE_MAP.POLICIA;
+
+    document.getElementById('vehicleImg').src = vehicleSrc;
+    document.getElementById('panelVehicleImg').src = vehicleSrc;
+    document.getElementById('bubbleText').textContent = cfg.title;
+    document.getElementById('bubbleDot').style.background = cfg.dot;
+    document.getElementById('freshPill').textContent = cfg.fresh;
+    document.getElementById('audioText').textContent = cfg.audio;
+    document.getElementById('unitMarkerTag').textContent = unitInfo.tag;
+    document.getElementById('unitName').textContent = unitInfo.unit;
+    document.getElementById('unitMeta').textContent = unitInfo.plate;
+
+    const unitSection = document.getElementById('unitSection');
+    const unitMarker = document.getElementById('unitMarker');
+    const routePath = document.getElementById('routePath');
+    if (!cfg.showUnit) {
+      unitSection.style.display = 'none';
+      unitMarker.classList.add('hidden');
+      routePath.style.display = 'none';
+    }
+
+    const stateBanner = document.getElementById('stateBanner');
+    if (cfg.bannerText) {
+      stateBanner.className = `state-banner ${cfg.bannerClass}`;
+      stateBanner.textContent = cfg.bannerText;
+      stateBanner.style.display = 'block';
+    }
+
+    const STEPS = ['Enviada', 'Validada', 'En camino', 'En sitio'];
+    const stepperWrap = document.getElementById('stepperWrap');
+    STEPS.forEach((label, idx) => {
+      const item = document.createElement('div');
+      const pos = idx + 1;
+      let cls = 'step-item';
+      if (estado === 'CANCELADA') {
+        cls += pos === 1 ? ' cancelled' : '';
+      } else if (pos < cfg.step) {
+        cls += ' done';
+      } else if (pos === cfg.step) {
+        cls += estado === 'PENDIENTE_SIN_UNIDAD' || estado === 'ESCALADA' ? ' warn' : ' active';
+      }
+      item.className = cls;
+      item.innerHTML = `<div class="step-bar"></div><span class="step-lbl">${label}</span>`;
+      stepperWrap.appendChild(item);
+    });
+
+    const trackPanel = document.getElementById('trackPanel');
+    const exitFullBtn = document.getElementById('exitFullBtn');
+    function toggleFull(full) {
+      trackPanel.classList.toggle('collapsed', full);
+      exitFullBtn.classList.toggle('show', full);
+    }
+    document.getElementById('mainActionBtn').addEventListener('click', () => toggleFull(true));
+    exitFullBtn.addEventListener('click', () => toggleFull(false));
+
+    const mapEl = document.getElementById('citizenMap');
+    const mapModeBtn = document.getElementById('mapModeBtn');
+    function setNightMap(isNight) {
+      mapEl.classList.toggle('night', isNight);
+      mapModeBtn.classList.toggle('night-on', isNight);
+      mapModeBtn.setAttribute('aria-pressed', String(isNight));
+    }
+    if (getProtoParam('map', '') === 'night') setNightMap(true);
+    mapModeBtn.addEventListener('click', () => {
+      const next = !mapEl.classList.contains('night');
+      setNightMap(next);
+      showToast(next ? 'Mapa en modo nocturno' : 'Mapa en modo diurno');
+    });
+
+    document.getElementById('centerMapBtn').addEventListener('click', () => {
+      showToast('Mapa centrado en tu ubicación GPS');
+    });
+  </script>
+</body>
+</html>

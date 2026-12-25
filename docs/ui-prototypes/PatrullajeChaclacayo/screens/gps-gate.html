@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ubicación obligatoria — C3 Patrullaje</title>
+  <link rel="stylesheet" href="../styles/tokens.css" />
+  <link rel="stylesheet" href="../styles/patrullaje.css" />
+  <script src="../styles/theme.js"></script>
+</head>
+<body class="standalone">
+  <div class="phone-stage">
+    <div class="android-statusbar" aria-hidden="true">
+      <span>13:59</span>
+      <span style="color:var(--alert-red-text);">GPS desactivado · 94%</span>
+    </div>
+
+    <div id="topGpsBanner" style="margin:6px var(--sp-4) 0;background:var(--warning-amber-soft);border-radius:16px;padding:8px 10px 8px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px;">
+      <span style="font-size:12.5px;font-weight:700;color:var(--warning-text);">Ubicación precisa desactivada</span>
+      <button type="button" id="bannerBtn" class="text-btn" style="color:var(--brand-primary);background:#FFFFFF;box-shadow:var(--shadow-card);">Configurar</button>
+    </div>
+
+    <main class="screen-main">
+      <div class="screen-scroll" style="padding:20px 20px 24px;justify-content:space-between;gap:20px;">
+        <div style="margin-top:16px;display:flex;flex-direction:column;align-items:center;text-align:center;">
+          <div class="brand-badge-lg" style="margin-bottom:22px;">
+            <img src="../assets/ic_c3_mark.svg" alt="" style="width:48px;height:48px;" />
+          </div>
+
+          <h1 id="gateHeading" style="margin:0 0 10px;font-size:25px;font-weight:800;color:var(--text-primary);">
+            GPS obligatorio para operar
+          </h1>
+          <p id="gateSub" style="margin:0 0 22px;font-size:14.5px;color:var(--text-secondary);line-height:1.5;max-width:306px;">
+            Activa la ubicación precisa para transmitir tu posición a Central C3 y habilitar el despacho de incidentes.
+          </p>
+
+          <div class="c3-card" style="width:100%;text-align:left;display:flex;flex-direction:column;gap:12px;">
+            <div style="display:flex;align-items:center;gap:10px;font-size:13.5px;font-weight:600;color:var(--text-primary);">
+              <span id="gpsCheckDot" style="width:9px;height:9px;border-radius:50%;background:var(--alert-red-text);" aria-hidden="true"></span>
+              <span>Ubicación precisa</span>
+              <span id="gpsCheckStatus" style="margin-left:auto;color:var(--alert-red-text);font-family:var(--font-display);font-size:12px;font-weight:700;">Inactiva</span>
+            </div>
+            <div class="card-divider"></div>
+            <div style="display:flex;align-items:center;gap:10px;font-size:13.5px;font-weight:600;color:var(--text-primary);">
+              <span style="width:9px;height:9px;border-radius:50%;background:var(--success-green);" aria-hidden="true"></span>
+              <span>Alertas prioritarias</span>
+              <span style="margin-left:auto;color:var(--success-green);font-family:var(--font-display);font-size:12px;font-weight:700;">Listo</span>
+            </div>
+          </div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          <button type="button" id="enableBtn" class="c3-btn c3-btn-brand" style="width:100%;">Activar ubicación precisa</button>
+          <button type="button" id="exitDutyBtn" class="c3-btn c3-btn-tonal-danger c3-btn-sm" style="width:100%;">Salir de servicio</button>
+          <div id="gateMsg" role="status" aria-live="polite" style="min-height:18px;font-size:12.5px;font-weight:600;color:var(--text-secondary);text-align:center;"></div>
+        </div>
+      </div>
+    </main>
+
+    <!-- AlertDialog: Activar ubicación -->
+    <div id="gpsDialog" class="dialog-backdrop" role="dialog" aria-modal="true" aria-labelledby="gpsDialogTitle" aria-describedby="gpsDialogBody">
+      <div class="dialog-card">
+        <h2 id="gpsDialogTitle" class="dialog-title">Activar ubicación</h2>
+        <p id="gpsDialogBody" class="dialog-body">C3 Patrullaje necesita ubicación precisa para que la central y el vecino vean tu avance.</p>
+        <div class="dialog-actions">
+          <button type="button" class="text-btn" style="color:var(--text-secondary);" onclick="closeDialogs()">Ahora no</button>
+          <button type="button" id="gpsContinueBtn" class="text-btn" style="color:var(--brand-primary);">Continuar</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- AlertDialog: Segundo plano -->
+    <div id="bgDialog" class="dialog-backdrop" role="dialog" aria-modal="true" aria-labelledby="bgDialogTitle" aria-describedby="bgDialogBody">
+      <div class="dialog-card">
+        <h2 id="bgDialogTitle" class="dialog-title">Ubicación en segundo plano</h2>
+        <p id="bgDialogBody" class="dialog-body">Para transmitir telemetría continua durante el turno con la pantalla bloqueada, selecciona "Permitir todo el tiempo".</p>
+        <div class="dialog-actions">
+          <button type="button" class="text-btn" style="color:var(--text-secondary);" onclick="closeDialogs()">Después</button>
+          <button type="button" class="text-btn" style="color:var(--brand-primary);" onclick="goProto('home.html?estado=DISPONIBLE')">Permitir todo el tiempo</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- AlertDialog: Salir de servicio -->
+    <div id="exitDialog" class="dialog-backdrop" role="dialog" aria-modal="true" aria-labelledby="exitDialogTitle" aria-describedby="exitDialogBody">
+      <div class="dialog-card">
+        <h2 id="exitDialogTitle" class="dialog-title">Salir de servicio</h2>
+        <p id="exitDialogBody" class="dialog-body">La unidad quedará fuera de servicio. Si tiene una emergencia asignada, volverá a la cola de atención de la central.</p>
+        <div class="dialog-actions">
+          <button type="button" class="text-btn" style="color:var(--text-secondary);" onclick="closeDialogs()">Cancelar</button>
+          <button type="button" class="text-btn" style="color:var(--alert-red-text);" onclick="confirmExitDuty()">Confirmar salida</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const params = new URLSearchParams(location.search);
+    const bannerBtn = document.getElementById('bannerBtn');
+    const enableBtn = document.getElementById('enableBtn');
+    const exitDutyBtn = document.getElementById('exitDutyBtn');
+    let exitedDuty = false;
+
+    function confirmExitDuty() {
+      closeDialogs();
+      exitedDuty = true;
+      document.getElementById('topGpsBanner').style.display = 'none';
+      document.getElementById('gateHeading').textContent = 'Unidad fuera de servicio';
+      document.getElementById('gateSub').textContent = 'No recibirás despachos hasta volver a activar la ubicación e iniciar turno.';
+      document.getElementById('gpsCheckStatus').textContent = 'Omitida';
+      document.getElementById('gpsCheckStatus').style.color = 'var(--state-cancelled)';
+      document.getElementById('gpsCheckDot').style.background = 'var(--state-cancelled)';
+      enableBtn.textContent = 'Volver al acceso';
+      exitDutyBtn.style.display = 'none';
+      document.getElementById('gateMsg').textContent = 'Salida de servicio confirmada.';
+      showToast('Salida de servicio confirmada');
+    }
+
+    document.getElementById('gpsContinueBtn').addEventListener('click', () => {
+      openDialog('bgDialog', enableBtn);
+    });
+
+    if (params.get('dialog') === 'gps') openDialog('gpsDialog', enableBtn);
+    if (params.get('dialog') === 'bg') openDialog('bgDialog', enableBtn);
+    if (params.get('dialog') === 'exit') openDialog('exitDialog', exitDutyBtn);
+
+    bannerBtn.addEventListener('click', () => openDialog('gpsDialog', bannerBtn));
+    enableBtn.addEventListener('click', () => {
+      if (exitedDuty) goProto('login.html');
+      else openDialog('gpsDialog', enableBtn);
+    });
+    exitDutyBtn.addEventListener('click', () => openDialog('exitDialog', exitDutyBtn));
+  </script>
+</body>
+</html>

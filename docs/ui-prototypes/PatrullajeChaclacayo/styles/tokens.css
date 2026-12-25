@@ -1,0 +1,158 @@
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  src: url('../assets/fonts/plus_jakarta_sans_regular.ttf') format('truetype');
+  font-weight: 300 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Inter';
+  src: url('../assets/fonts/inter_regular.ttf') format('truetype');
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Inter';
+  src: url('../assets/fonts/inter_medium.ttf') format('truetype');
+  font-weight: 500;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Inter';
+  src: url('../assets/fonts/inter_semibold.ttf') format('truetype');
+  font-weight: 600;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Inter';
+  src: url('../assets/fonts/inter_bold.ttf') format('truetype');
+  font-weight: 700 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'JetBrains Mono';
+  src: url('../assets/fonts/jetbrains_mono_semibold.ttf') format('truetype');
+  font-weight: 600;
+  font-display: swap;
+}
+
+/* ==========================================================================
+   Propuesta UI/UX Aprobada: Grafito & Piedra Calida — C3 Patrullaje
+   ========================================================================== */
+:root {
+  --brand-primary: #18181B;
+  --brand-primary-top: #2B2B30;
+  --brand-soft: #EDEAE4;
+  --brand-on-soft: #18181B;
+  --brand-ink-on-primary: #FFFFFF;
+
+  --bg-app: #F6F5F2;
+  --surface-card: #FFFFFF;
+  --surface-subtle: #EFECE6;
+  --border-subtle: rgba(24, 24, 27, 0.10);
+  --border-strong: rgba(24, 24, 27, 0.22);
+  --border-input: #8A847D;
+
+  --text-primary: #18181B;
+  --text-secondary: #57534E;
+  --text-muted: #5C5651;
+
+  --alert-red: #D92D3C;
+  --alert-red-text: #B91C1C;
+  --alert-red-soft: #FEECEF;
+  --warning-orange: #F59E0B;
+  --warning-text: #92400E;
+  --warning-amber-soft: #FEF3C7;
+  --success-green: #0F6E4A;
+  --success-green-soft: #E6F5EE;
+  --state-cancelled: #57534E;
+
+  --coaction-violet: #6D28D9;
+  --coaction-soft: #F3E8FF;
+  --coaction-bg-dark: #4C1D95;
+  --coaction-surface-dark: #2E1065;
+
+  /* Natural Warm Daylight Map Tokens */
+  --map-terrain: #EFECE6;
+  --map-block: #E5E1D8;
+  --map-road-minor: #F8F7F4;
+  --map-road-base: #FFFFFF;
+  --map-highway-case: rgba(245, 158, 11, 0.38);
+  --map-highway: #FDE68A;
+  --map-park: #D9ECD0;
+  --map-water: #B2DFDB;
+  --map-label: #57534E;
+  --route-color: #18181B;
+  --route-halo: rgba(24, 24, 27, 0.16);
+
+  /* 4dp / 8dp Spatial System */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 20px;
+  --sp-6: 24px;
+  --sp-8: 32px;
+
+  /* Radii & Ergonomic Targets */
+  --radius-sm: 12px;
+  --radius-control: 14px;
+  --radius-card: 24px;
+  --radius-panel: 26px;
+  --radius-pill: 999px;
+  --touch-min: 48px;
+  --cta-height: 54px;
+
+  /* Neutral Warm Shadows */
+  --shadow-card: 0 4px 16px rgba(24, 24, 27, 0.05), 0 1px 3px rgba(24, 24, 27, 0.03);
+  --shadow-float: 0 12px 32px rgba(24, 24, 27, 0.14), 0 2px 8px rgba(24, 24, 27, 0.06);
+  --shadow-cta: 0 10px 22px rgba(24, 24, 27, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+
+  /* Typography Pairing */
+  --font-display: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+  --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.45;
+  background: var(--bg-app);
+  color: var(--text-primary);
+  min-height: 100%;
+  color-scheme: light;
+  scrollbar-width: none;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; }
+
+h1, h2, h3, .c3-display {
+  font-family: var(--font-display);
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+.c3-num {
+  font-family: var(--font-display);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+}
+
+.c3-tabular {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}

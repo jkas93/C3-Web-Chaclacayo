@@ -32,14 +32,19 @@ jobs:
       - name: Descargar repositorio
         uses: actions/checkout@v4
 
+      - name: Configurar pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
       - name: Configurar Node.js 22
         uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
+          cache: pnpm
           cache-dependency-path: |
-            package-lock.json
-            backend/functions/package-lock.json
+            pnpm-lock.yaml
+            backend/functions/pnpm-lock.yaml
 
       - name: Configurar Java 21 para Firebase Emulator Suite
         uses: actions/setup-java@v4
@@ -48,30 +53,74 @@ jobs:
           java-version: "21"
 
       - name: Instalar dependencias del monorepo
-        run: npm ci
+        run: pnpm install --frozen-lockfile
 
       - name: Validar contratos compartidos y frontend
         run: |
-          npm run test:contracts
-          npm run lint
-          npm run test:web
-          npm run build
-          npm audit --omit=dev
+          pnpm run test:contracts
+          pnpm run lint
+          pnpm run test:web
+          pnpm run build
+          pnpm audit --prod
 
       - name: Instalar dependencias de Cloud Functions
         working-directory: backend/functions
-        run: npm ci
+        run: pnpm install --frozen-lockfile
 
       - name: Validar Cloud Functions
         working-directory: backend/functions
         run: |
-          npm test -- --runInBand
-          npm audit --omit=dev
+          pnpm test -- --runInBand
+          pnpm audit --prod
 
       - name: Validar reglas de seguridad e integración Firebase Emulators
         run: |
-          npm run test:rules
-          npm run test:tracking
-          npm run test:retention
-          npm run test:sla
-          npm run test:dispatch
+          pnpm run test:rules
+          pnpm run test:tracking
+          pnpm run test:retention
+          pnpm run test:sla
+          pnpm run test:dispatch
+
+  ops-diagnostics-and-rules:
+    name: Diagnósticos Read-Only y Reglas Firebase (con secretos)
+    needs: validate
+    runs-on: ubuntu-latest
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    timeout-minutes: 15
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - name: Configurar Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: |
+            pnpm-lock.yaml
+            backend/functions/pnpm-lock.yaml
+
+      - name: Instalar dependencias de Cloud Functions para diagnósticos
+        working-directory: backend/functions
+        run: pnpm install --frozen-lockfile
+
+      - name: Ejecutar diagnósticos read-only (ADC)
+        if: ${{ secrets.GOOGLE_APPLICATION_CREDENTIALS_JSON != '' }}
+        env:
+          C3_FIREBASE_PROJECT_ID: ${{ vars.C3_FIREBASE_PROJECT_ID || 'c3-chaclacayo' }}
+        run: |
+          echo '${{ secrets.GOOGLE_APPLICATION_CREDENTIALS_JSON }}' > /tmp/gcp-adc.json
+          export GOOGLE_APPLICATION_CREDENTIALS=/tmp/gcp-adc.json
+          node ops/diagnostics/staging-tracking-preflight.cjs
+          node ops/diagnostics/audit-dispatch-readonly.cjs
+          rm -f /tmp/gcp-adc.json
+
+      - name: Desplegar solo reglas e índices Firebase
+        if: ${{ secrets.FIREBASE_TOKEN != '' }}
+        run: |
+          npx firebase deploy --config backend/firebase.json --only firestore:rules,firestore:indexes,database,storage --token "${{ secrets.FIREBASE_TOKEN }}" --non-interactive

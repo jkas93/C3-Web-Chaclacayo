@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mi turno — C3 Patrullaje</title>
+  <link rel="stylesheet" href="../styles/tokens.css" />
+  <link rel="stylesheet" href="../styles/patrullaje.css" />
+  <script src="../styles/theme.js"></script>
+  <style>
+    /* Concentric radius: .c3-card (r=24px) with padding 14px -> inner tile r=10px */
+    .kpi-card {
+      border-radius: var(--radius-card);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .metric-tile {
+      flex: 1;
+      background: var(--surface-subtle);
+      border-radius: 10px;
+      padding: 14px;
+    }
+  </style>
+</head>
+<body class="standalone">
+  <div class="phone-stage">
+    <div class="android-statusbar" aria-hidden="true">
+      <span>13:59</span>
+      <span>GPS · 94%</span>
+    </div>
+
+    <main class="screen-main">
+      <div class="screen-scroll with-island">
+        <!-- Clean Header -->
+        <header style="display:flex;align-items:center;justify-content:space-between;padding:4px 2px;">
+          <div>
+            <h1 style="margin:0;font-size:24px;font-weight:800;color:var(--text-primary);">Mi turno</h1>
+            <div style="font-size:13.5px;color:var(--text-secondary);margin-top:2px;">
+              Unidad <span class="c3-tabular">SER-04</span> · Placa <span class="c3-tabular">EUD-814</span>
+            </div>
+          </div>
+          <div style="width:48px;height:48px;border-radius:14px;background:var(--brand-soft);display:flex;align-items:center;justify-content:center;">
+            <img src="../assets/ic_c3_service_police.svg" alt="" style="width:24px;height:24px;" />
+          </div>
+        </header>
+
+        <!-- Status + KPI Pair -->
+        <section class="c3-card kpi-card" aria-label="Indicadores de turno">
+          <div style="display:flex;align-items:center;gap:10px;padding:2px 4px 0;">
+            <span id="turnoStatusDot" class="radar-dot" style="background:var(--success-green);"></span>
+            <span style="font-size:13.5px;color:var(--text-secondary);flex:1;">Estado operativo</span>
+            <span id="turnoStatusChip" class="status-chip is-available">Disponible</span>
+          </div>
+          <div style="display:flex;gap:10px;">
+            <div class="metric-tile">
+              <div style="font-size:12px;font-weight:600;color:var(--text-secondary);">Atendidas hoy</div>
+              <div class="c3-num" style="font-size:34px;font-weight:800;color:var(--brand-primary);margin-top:6px;line-height:1;">5</div>
+            </div>
+            <div class="metric-tile">
+              <div style="font-size:12px;font-weight:600;color:var(--text-secondary);">Frenadas bruscas</div>
+              <div class="c3-num" style="font-size:34px;font-weight:800;color:var(--warning-text);margin-top:6px;line-height:1;">1</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Active Mission Shortcut -->
+        <section id="activeMissionCard" class="c3-card" aria-labelledby="activeMissionTitle" style="border-color:rgba(217,45,60,0.32);background:linear-gradient(180deg, #FFF8F8 0%, #FFFFFF 45%);display:none;flex-direction:column;gap:12px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+            <h2 id="activeMissionTitle" style="margin:0;font-size:17px;font-weight:800;color:var(--text-primary);">Misión activa asignada</h2>
+            <span class="priority-badge" aria-label="Prioridad 1">P1</span>
+          </div>
+          <div style="font-size:13px;color:var(--text-secondary);">Despacho <span class="c3-tabular">emg-8942a1</span> · María Elena Quispe</div>
+          <a href="detalle.html" class="c3-btn c3-btn-brand c3-btn-sm">Abrir ruta y detalles</a>
+        </section>
+
+        <!-- Idle State -->
+        <section id="idleCard" class="c3-card" aria-labelledby="idleTitle" style="display:flex;flex-direction:column;gap:12px;">
+          <h2 id="idleTitle" style="margin:0;font-size:16.5px;font-weight:700;color:var(--text-primary);">Sin incidentes activos</h2>
+          <p style="margin:0;font-size:13.5px;color:var(--text-secondary);line-height:1.5;">
+            Al recibir un despacho de Central C3 la alerta táctica se abrirá automáticamente en pantalla.
+          </p>
+          <a href="home.html" class="c3-btn c3-btn-tonal c3-btn-sm" style="color:var(--brand-primary);">
+            Volver al mapa
+          </a>
+        </section>
+      </div>
+    </main>
+
+    <!-- Floating Bottom Navigation Island -->
+    <nav class="nav-island" aria-label="Navegación principal">
+      <a class="nav-item" href="home.html">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
+        <span>Mapa</span>
+      </a>
+      <a class="nav-item active" href="turno.html" aria-current="page">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19 3h-4.18C14.4 1.84 13.3 1 12 1c-1.3 0-2.4.84-2.82 2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 0c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1zm2 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z"/></svg>
+        <span>Turno</span>
+      </a>
+      <a class="nav-item" href="perfil.html">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
+        <span>Perfil</span>
+      </a>
+    </nav>
+  </div>
+
+  <script>
+    const params = new URLSearchParams(location.search);
+    if (params.get('activa') === '1') {
+      document.getElementById('activeMissionCard').style.display = 'flex';
+      document.getElementById('idleCard').style.display = 'none';
+      const dot = document.getElementById('turnoStatusDot');
+      const chip = document.getElementById('turnoStatusChip');
+      dot.style.background = '#B45309';
+      chip.className = 'status-chip is-warning';
+      chip.textContent = 'En servicio';
+    }
+  </script>
+</body>
+</html>

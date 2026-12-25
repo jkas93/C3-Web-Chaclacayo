@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vecino Seguro — Configurar Clave Inicial</title>
+  <link rel="stylesheet" href="../styles/tokens.css" />
+  <link rel="stylesheet" href="../styles/vecino.css" />
+  <script src="../styles/theme.js"></script>
+  <style>
+    .step-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 10px;
+      border-radius: var(--radius-pill);
+      background: var(--surface-card);
+      border: 1px solid var(--border-subtle);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      align-self: flex-start;
+    }
+
+    .err-msg {
+      display: none;
+      background: var(--alert-red-soft);
+      color: var(--alert-red-text);
+      border: 1px solid rgba(185, 28, 28, 0.16);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+    .err-msg.show { display: block; }
+  </style>
+</head>
+<body class="standalone">
+  <div class="phone-stage">
+    <div class="android-statusbar">
+      <span>14:33</span>
+      <span>5G · Chaclacayo</span>
+    </div>
+
+    <header class="c3-topbar">
+      <a href="login.html" class="c3-back-btn" aria-label="Volver al login">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M15 6l-6 6 6 6" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </a>
+      <div>
+        <h1>Activación de cuenta</h1>
+        <div class="sub">Paso 1 de 2 · Nueva clave personal</div>
+      </div>
+    </header>
+
+    <main class="screen-main">
+      <div class="screen-scroll page-padded">
+        <div class="c3-card" style="display:flex;flex-direction:column;gap:8px;">
+          <span class="step-badge">SEGURIDAD OBLIGATORIA</span>
+          <h2 style="margin:0;font-size:19px;font-weight:700;">Define tu clave personal</h2>
+          <p style="margin:0;font-size:13px;color:var(--text-secondary);line-height:1.48;">Reemplaza la clave temporal asignada en tu registro municipal por una contraseña propia de al menos 8 caracteres.</p>
+        </div>
+
+        <form id="keyForm" class="c3-card" style="display:flex;flex-direction:column;gap:14px;" novalidate>
+          <div class="c3-field-wrap">
+            <label class="c3-field-label" for="k1">Nueva clave personal</label>
+            <div class="c3-input-box">
+              <input id="k1" type="password" autocomplete="new-password" placeholder="Mínimo 8 caracteres" required />
+              <button type="button" class="icon-btn-clean" id="toggleK" aria-label="Mostrar u ocultar claves" aria-pressed="false">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M2.5 12S6 6 12 6s9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z" stroke="currentColor" stroke-width="1.75"/>
+                  <circle cx="12" cy="12" r="2.75" stroke="currentColor" stroke-width="1.75"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="c3-field-wrap">
+            <label class="c3-field-label" for="k2">Confirmar nueva clave</label>
+            <div class="c3-input-box">
+              <input id="k2" type="password" autocomplete="new-password" placeholder="Repite la misma clave" required />
+            </div>
+          </div>
+
+          <div id="errMsg" class="err-msg" role="alert">Las claves deben tener al menos 8 caracteres y coincidir exactamente.</div>
+
+          <button type="submit" class="c3-btn c3-btn-brand c3-btn-lg" style="width:100%;">
+            Guardar clave y continuar
+          </button>
+        </form>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const k1 = document.getElementById('k1');
+    const k2 = document.getElementById('k2');
+    const toggleK = document.getElementById('toggleK');
+    const errMsg = document.getElementById('errMsg');
+
+    [k1, k2].forEach((input) => input.addEventListener('input', () => errMsg.classList.remove('show')));
+
+    toggleK.addEventListener('click', () => {
+      const show = k1.type === 'password';
+      k1.type = show ? 'text' : 'password';
+      k2.type = show ? 'text' : 'password';
+      toggleK.setAttribute('aria-pressed', String(show));
+    });
+
+    document.getElementById('keyForm').addEventListener('submit', (ev) => {
+      ev.preventDefault();
+      if (k1.value.length < 8 || k1.value !== k2.value) {
+        errMsg.classList.add('show');
+        return;
+      }
+      goProto('pin.html');
+    });
+  </script>
+</body>
+</html>

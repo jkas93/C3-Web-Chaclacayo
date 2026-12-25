@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>C3 Patrullaje — Propuesta Grafito & Piedra (HTML)</title>
+  <link rel="stylesheet" href="./styles/tokens.css" />
+  <style>
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: #141416;
+      color: #FAFAFA;
+      font-family: var(--font-sans);
+      display: grid;
+      grid-template-columns: minmax(340px, 470px) 1fr;
+      gap: 24px;
+      padding: 20px 28px;
+    }
+    @media (max-width: 980px) {
+      body { grid-template-columns: 1fr; }
+    }
+    .studio-panel {
+      background: #1C1C20;
+      border: 1px solid #2E2E34;
+      border-radius: 22px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      height: fit-content;
+    }
+    .badge-c3 {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #E4E4E7;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.7px;
+      width: fit-content;
+    }
+    .section-hdr {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.8px;
+      color: #A1A1AA;
+      margin-bottom: 8px;
+      text-transform: uppercase;
+    }
+    .screen-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .jump-btn {
+      background: #242429;
+      border: 1px solid #323239;
+      color: #F4F4F5;
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      text-align: left;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .jump-btn:hover, .jump-btn.active {
+      border-color: #FFFFFF;
+      background: #2E2E36;
+    }
+    .toolbar-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .tool-pill {
+      background: #141417;
+      border: 1px solid #323239;
+      color: #A1A1AA;
+      border-radius: 999px;
+      padding: 7px 13px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .tool-pill.on {
+      border-color: #FFFFFF;
+      color: #FFFFFF;
+      background: #2E2E36;
+    }
+    .flow-diagram {
+      background: #141417;
+      border: 1px solid #2E2E34;
+      border-radius: 14px;
+      padding: 14px;
+      font-size: 12px;
+      line-height: 1.72;
+      color: #A1A1AA;
+    }
+    .flow-diagram code {
+      color: #F4F4F5;
+      font-family: var(--font-mono);
+      font-size: 11px;
+    }
+    .phone-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+    .device-frame {
+      width: 412px;
+      height: 880px;
+      max-width: 100%;
+      border-radius: 38px;
+      border: 8px solid #27272A;
+      overflow: hidden;
+      background: var(--bg-app);
+      box-shadow: 0 32px 96px rgba(0, 0, 0, 0.62);
+      transition: width 0.2s ease, height 0.2s ease;
+    }
+    .device-frame.compact {
+      width: 360px;
+      height: 800px;
+    }
+    iframe { width: 100%; height: 100%; border: none; }
+  </style>
+</head>
+<body>
+  <aside class="studio-panel">
+    <div style="display:flex;align-items:center;gap:12px;">
+      <div style="width:42px;height:42px;border-radius:12px;background:#27272A;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+        <img src="./assets/ic_c3_mark.svg" alt="C3" style="width:26px;height:26px;" />
+      </div>
+      <div>
+        <div class="badge-c3">PROPUESTA HTML · GRAFITO &amp; PIEDRA</div>
+        <h1 style="margin:6px 0 0;font-size:20px;font-weight:800;">C3 Patrullaje (UI/UX)</h1>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-hdr">Herramientas de Inspección</div>
+      <div class="toolbar-row">
+        <button id="gridBtn" class="tool-pill" onclick="toggleGrid()">Rejilla 8dp</button>
+        <button id="size412" class="tool-pill on" onclick="setSize(false)">412 × 880</button>
+        <button id="size360" class="tool-pill" onclick="setSize(true)">360 × 800</button>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-hdr">Pantallas y Estados</div>
+      <div class="screen-grid">
+        <button class="jump-btn active" onclick="go('screens/home.html', this)">1. Mapa · En Línea (Normal)</button>
+        <button class="jump-btn" onclick="go('screens/home.html?estado=EN_SERVICIO', this)">2. Mapa · Emergencia</button>
+        <button class="jump-btn" onclick="go('screens/home.html?estado=FUERA_DE_SERVICIO', this)">3. Mapa · Fuera Serv.</button>
+        <button class="jump-btn" onclick="go('screens/alerta.html', this)">4. Alerta Entrante</button>
+        <button class="jump-btn" onclick="go('screens/alerta.html?coaccion=1', this)">5. Alerta Coacción Sigilo</button>
+        <button class="jump-btn" onclick="go('screens/detalle.html', this)">6. Misión · Despachada</button>
+        <button class="jump-btn" onclick="go('screens/detalle.html?coaccion=1', this)">7. Misión · En Sigilo</button>
+        <button class="jump-btn" onclick="go('screens/detalle.html?estado=EN_SITIO', this)">8. Misión · En Sitio</button>
+        <button class="jump-btn" onclick="go('screens/detalle.html?estado=RESUELTA', this)">9. Misión · Resuelta</button>
+        <button class="jump-btn" onclick="go('screens/turno.html?activa=1', this)">10. Pestaña Turno</button>
+        <button class="jump-btn" onclick="go('screens/perfil.html', this)">11. Perfil Operativo</button>
+        <button class="jump-btn" onclick="go('screens/perfil.html?dialog=pin', this)">12. Modal Cambiar PIN</button>
+        <button class="jump-btn" onclick="go('screens/login.html', this)">13. Login Operativo</button>
+        <button class="jump-btn" onclick="go('screens/gps-gate.html', this)">14. GPS Obligatorio Gate</button>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-hdr">Especificación Grafito &amp; Piedra (Auditado UX/WCAG)</div>
+      <div class="flow-diagram">
+        • Base cálida piedra (<code>#F6F5F2</code>) + tarjetas blancas (<code>#FFFFFF</code>) + grafito (<code>#18181B</code>), contraste AA bajo sol.<br/>
+        • Menú inferior en <b>isla flotante</b> (<code>nav-island</code> a <code>16px</code>) alineada con tarjetas y conservando estado entre vistas.<br/>
+        • Objetivos táctiles <code>&ge; 48px</code>, radios concéntricos, foco por teclado (<code>:focus-visible</code>) y diálogos accesibles con <code>Escape</code>.<br/>
+        • <b>Login reestructurado</b> con relieve topográfico, campos hundidos con borde legible y franja operativa inferior.
+      </div>
+    </div>
+
+    <div style="font-size:12px;color:#A1A1AA;">
+      Ruta actual: <span id="currentUrl" class="c3-tabular" style="color:#FAFAFA;">screens/home.html</span>
+    </div>
+  </aside>
+
+  <main class="phone-wrap">
+    <div id="deviceFrame" class="device-frame">
+      <iframe id="phoneFrame" src="screens/home.html" title="C3 Patrullaje Grafito Piedra Preview"></iframe>
+    </div>
+  </main>
+
+  <script>
+    const frame = document.getElementById('phoneFrame');
+    const urlOut = document.getElementById('currentUrl');
+    let currentPath = 'screens/home.html';
+    let gridOn = false;
+
+    function buildUrl(path) {
+      if (!gridOn) return path;
+      return path + (path.includes('?') ? '&' : '?') + 'grid=1';
+    }
+    function refreshFrame() {
+      const u = buildUrl(currentPath);
+      frame.src = u;
+      urlOut.textContent = u;
+    }
+    function go(path, btn) {
+      currentPath = path;
+      refreshFrame();
+      document.querySelectorAll('.jump-btn').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+    }
+    function toggleGrid() {
+      gridOn = !gridOn;
+      document.getElementById('gridBtn').classList.toggle('on', gridOn);
+      refreshFrame();
+    }
+    function setSize(compact) {
+      document.getElementById('deviceFrame').classList.toggle('compact', compact);
+      document.getElementById('size412').classList.toggle('on', !compact);
+      document.getElementById('size360').classList.toggle('on', compact);
+    }
+  </script>
+</body>
+</html>

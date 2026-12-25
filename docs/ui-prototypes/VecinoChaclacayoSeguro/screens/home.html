@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vecino Seguro — Centro de Despacho SOS</title>
+  <link rel="stylesheet" href="../styles/tokens.css" />
+  <link rel="stylesheet" href="../styles/vecino.css" />
+  <script src="../styles/theme.js"></script>
+  <style>
+    .top-context {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 4px 0 2px;
+    }
+
+    .brand-lockup {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand-kicker {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .brand-title {
+      font-family: var(--font-display);
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text-primary);
+      line-height: 1.15;
+    }
+
+    .avatar-btn {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: var(--surface-card);
+      border: 1px solid var(--border-strong);
+      color: var(--text-primary);
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-display);
+      font-size: 13px;
+      font-weight: 700;
+      flex-shrink: 0;
+      box-shadow: var(--shadow-card);
+    }
+
+    .telemetry-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 13px;
+      background: var(--surface-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-control);
+      box-shadow: var(--shadow-card);
+    }
+
+    .telemetry-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .telemetry-left strong {
+      color: var(--text-primary);
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .telemetry-acc {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--success-green);
+      background: var(--success-green-soft);
+      padding: 3px 8px;
+      border-radius: var(--radius-pill);
+      flex-shrink: 0;
+    }
+
+    .active-alert-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 14px;
+      border-radius: var(--radius-card);
+      background: var(--surface-card);
+      border: 1.5px solid var(--success-green);
+      color: var(--text-primary);
+      text-decoration: none;
+      box-shadow: var(--shadow-card);
+    }
+    .active-alert-banner.show { display: flex; }
+
+    .active-alert-meta {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .active-alert-title {
+      font-family: var(--font-display);
+      font-size: 13px;
+      font-weight: 700;
+      line-height: 1.25;
+    }
+
+    .active-alert-sub {
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    .active-cta-chip {
+      padding: 6px 11px;
+      border-radius: var(--radius-sm);
+      background: var(--success-green);
+      color: #FFFFFF;
+      font-family: var(--font-display);
+      font-size: 11.5px;
+      font-weight: 600;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    /* Primary Executive Dispatch Hero Card (Policía & Serenazgo) */
+    .sos-hero-card {
+      width: 100%;
+      border: 1px solid var(--sos-hero-border);
+      background: var(--sos-hero-bg);
+      color: var(--sos-hero-ink);
+      border-radius: 20px;
+      padding: 18px;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      box-shadow: 0 14px 32px rgba(17, 24, 39, 0.22);
+      transition: transform 0.1s ease, filter 0.15s ease;
+    }
+    .sos-hero-card:active { transform: scale(0.988); }
+
+    .sos-hero-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .emblem-ring {
+      width: 48px;
+      height: 48px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.10);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .priority-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: var(--radius-pill);
+      background: rgba(220, 38, 38, 0.18);
+      border: 1px solid rgba(248, 113, 113, 0.35);
+      color: #FECACA;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 600;
+    }
+
+    .sos-hero-title {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: #FFFFFF;
+    }
+
+    .sos-hero-desc {
+      margin: 4px 0 0;
+      font-size: 12.5px;
+      line-height: 1.44;
+      color: var(--sos-hero-muted);
+    }
+
+    .sos-hero-action {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 15px;
+      border-radius: 12px;
+      background: var(--sos-pill-bg);
+      color: var(--sos-pill-ink);
+      font-family: var(--font-display);
+      font-size: 14px;
+      font-weight: 700;
+      box-shadow: 0 6px 16px rgba(220, 38, 38, 0.34);
+    }
+
+    /* Secondary Emergency Grid (SAMU + Bomberos) */
+    .secondary-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .sec-sos-card {
+      border: 1px solid var(--border-subtle);
+      background: var(--surface-card);
+      border-radius: 18px;
+      padding: 14px;
+      min-height: 132px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+      text-align: left;
+      cursor: pointer;
+      box-shadow: var(--shadow-card);
+      transition: transform 0.1s ease, border-color 0.15s ease;
+    }
+    .sec-sos-card:active { transform: scale(0.985); }
+    @media (hover: hover) {
+      .sec-sos-card:hover { border-color: var(--border-strong); }
+    }
+
+    .sec-top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .sec-emblem {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: var(--bg-app);
+      border: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .sec-code {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .sec-title {
+      font-family: var(--font-display);
+      font-size: 14.5px;
+      font-weight: 700;
+      color: var(--text-primary);
+      line-height: 1.2;
+    }
+
+    .sec-desc {
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      line-height: 1.35;
+      margin-top: 3px;
+    }
+
+    .section-label {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      margin: 2px 0 6px;
+    }
+
+    .dial-segmented {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      background: var(--surface-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-control);
+      box-shadow: var(--shadow-card);
+      overflow: hidden;
+    }
+
+    .dial-cell {
+      text-decoration: none;
+      padding: 10px 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      color: var(--text-primary);
+      border-right: 1px solid var(--border-subtle);
+      min-height: 54px;
+    }
+    .dial-cell:last-child { border-right: none; }
+    .dial-cell strong {
+      font-family: var(--font-mono);
+      font-size: 14.5px;
+      font-weight: 700;
+    }
+    .dial-cell span {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text-secondary);
+    }
+
+    .notice-strip {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 8px 4px 0;
+      font-size: 11.5px;
+      line-height: 1.38;
+      color: var(--text-muted);
+    }
+
+    @keyframes spinIcon {
+      to { transform: rotate(360deg); }
+    }
+    .spinner {
+      width: 16px;
+      height: 16px;
+      border: 2.5px solid rgba(255, 255, 255, 0.35);
+      border-top-color: #FFFFFF;
+      border-radius: 50%;
+      animation: spinIcon 0.7s linear infinite;
+    }
+  </style>
+</head>
+<body class="standalone">
+  <div class="phone-stage">
+    <div class="android-statusbar">
+      <span>14:35</span>
+      <span>GPS · Chaclacayo</span>
+    </div>
+
+    <main class="screen-main">
+      <div class="screen-scroll with-island">
+        <div id="offlineBanner" class="offline-banner" role="status">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" style="flex-shrink:0;" aria-hidden="true">
+            <path d="M12 3.5L2.5 19.5h19L12 3.5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+            <path d="M12 10v4M12 16.5h.01" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
+          </svg>
+          <span>Sin datos móviles — tu alerta usará SMS de respaldo C3.</span>
+        </div>
+
+        <header class="top-context">
+          <div class="brand-lockup">
+            <img src="../assets/ic_c3_mark.svg" alt="" width="38" height="38" style="border-radius:10px;flex-shrink:0;" />
+            <div>
+              <div class="brand-kicker">Chaclacayo · Central C3</div>
+              <div class="brand-title">Despacho Ciudadano</div>
+            </div>
+          </div>
+          <a href="perfil.html" class="avatar-btn" aria-label="Perfil de María Elena">ME</a>
+        </header>
+
+        <div class="telemetry-strip">
+          <div class="telemetry-left">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" style="color:var(--text-primary);flex-shrink:0;" aria-hidden="true">
+              <path d="M12 21s-6.5-5.6-6.5-11.2a6.5 6.5 0 1 1 13 0C18.5 15.4 12 21 12 21Z" stroke="currentColor" stroke-width="1.8"/>
+              <circle cx="12" cy="9.8" r="2.2" fill="currentColor"/>
+            </svg>
+            <strong>Av. Nicolás Ayllón 1420</strong>
+          </div>
+          <span class="telemetry-acc">GPS ±6 m</span>
+        </div>
+
+        <a id="activeBanner" class="active-alert-banner" href="estado.html?tipo=POLICIA&estado=DESPACHADA">
+          <div class="active-alert-meta">
+            <span class="radar-dot" style="background:var(--success-green);"></span>
+            <div>
+              <div class="active-alert-title">Alerta en curso · Unidad SER-04</div>
+              <div class="active-alert-sub">Patrullaje en camino · ETA 3 min</div>
+            </div>
+          </div>
+          <span class="active-cta-chip">Ver mapa</span>
+        </a>
+
+        <section aria-label="Botones de emergencia SOS" style="display:flex;flex-direction:column;gap:10px;">
+          <button type="button" class="sos-hero-card sos-card" data-tipo="POLICIA" data-label="Policía y Serenazgo">
+            <div class="sos-hero-top">
+              <div class="emblem-ring" aria-hidden="true">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none">
+                  <path d="M12 2.5L4.5 5.6V11.2C4.5 16.1 7.7 20.5 12 21.8C16.3 20.5 19.5 16.1 19.5 11.2V5.6L12 2.5Z" fill="rgba(255,255,255,0.12)" stroke="#FFFFFF" stroke-width="1.75" stroke-linejoin="round"/>
+                  <path d="M12 7.5L13.2 10.1L16 10.5L14 12.5L14.5 15.3L12 13.9L9.5 15.3L10 12.5L8 10.5L10.8 10.1L12 7.5Z" fill="#FFFFFF"/>
+                </svg>
+              </div>
+              <span class="priority-tag">
+                <span class="radar-dot" style="background:#EF4444;"></span>
+                PRIORIDAD C3
+              </span>
+            </div>
+
+            <div>
+              <h1 class="sos-hero-title">Policía y Serenazgo</h1>
+              <p class="sos-hero-desc">Robo, violencia, persona sospechosa o intervención inmediata de patrullaje municipal.</p>
+            </div>
+
+            <div class="sos-hero-action">
+              <span>Activar alerta SOS</span>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M5 12h14M13.5 6.5L19 12l-5.5 5.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+          </button>
+
+          <div class="secondary-grid">
+            <button type="button" class="sec-sos-card sos-card" data-tipo="SALUD" data-label="Salud SAMU">
+              <div class="sec-top-row">
+                <div class="sec-emblem" style="color:var(--service-health);" aria-hidden="true">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+                    <rect x="3" y="3" width="18" height="18" rx="5" fill="currentColor" fill-opacity="0.14" stroke="currentColor" stroke-width="1.6"/>
+                    <path d="M12 7.5v9M7.5 12h9" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+                  </svg>
+                </div>
+                <span class="sec-code">SAMU · 106</span>
+              </div>
+              <div>
+                <div class="sec-title">Urgencia médica</div>
+                <div class="sec-desc">Desmayo, trauma o accidente vial.</div>
+              </div>
+            </button>
+
+            <button type="button" class="sec-sos-card sos-card" data-tipo="BOMBEROS" data-label="Bomberos">
+              <div class="sec-top-row">
+                <div class="sec-emblem" style="color:var(--service-fire);" aria-hidden="true">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+                    <path d="M12.8 2.8C13.6 5.9 18 8 18 13.1C18 16.9 15.3 20 12 20C8.7 20 6 16.9 6 13.1C6 10.6 7.1 8.6 8.5 7.2C8.7 8.7 9.6 9.6 10.7 10C10.5 7.3 11.4 4.8 12.8 2.8Z" fill="currentColor" fill-opacity="0.15" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round"/>
+                    <path d="M12 13.4C11 14.3 10.5 15.2 10.5 16.1C10.5 17 11.2 17.8 12 17.8C12.8 17.8 13.5 17 13.5 16.1C13.5 15.1 12.9 14.2 12 13.4Z" fill="currentColor"/>
+                  </svg>
+                </div>
+                <span class="sec-code">CGBVP · 116</span>
+              </div>
+              <div>
+                <div class="sec-title">Bomberos</div>
+                <div class="sec-desc">Incendio, fuga de gas o rescate.</div>
+              </div>
+            </button>
+          </div>
+        </section>
+
+        <section aria-label="Llamadas telefónicas directas">
+          <div class="section-label">Central telefónica directa</div>
+          <div class="dial-segmented">
+            <a class="dial-cell" href="tel:105">
+              <strong>105</strong>
+              <span>Policía</span>
+            </a>
+            <a class="dial-cell" href="tel:106">
+              <strong>106</strong>
+              <span>SAMU</span>
+            </a>
+            <a class="dial-cell" href="tel:116">
+              <strong>116</strong>
+              <span>Bomberos</span>
+            </a>
+          </div>
+        </section>
+
+        <div class="notice-strip">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" style="flex-shrink:0;" aria-hidden="true">
+            <circle cx="12" cy="12" r="9.25" stroke="currentColor" stroke-width="1.75"/>
+            <path d="M12 11v5M12 8h.01" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+          <span>Cada alerta remite DNI verificado, coordenadas GPS y respaldo ambiental a Central C3.</span>
+        </div>
+      </div>
+
+      <nav class="nav-island" aria-label="Navegación principal">
+        <a class="nav-item active" href="home.html" aria-current="page">
+          <svg class="icon-outline" width="19" height="19" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M3.5 10.5L12 3.5l8.5 7V19.5a1 1 0 0 1-1 1h-5v-6h-5v6h-5a1 1 0 0 1-1-1v-9Z" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"/>
+          </svg>
+          <svg class="icon-filled" width="19" height="19" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M3 10.5L12 3l9 7.5V19.8a1.2 1.2 0 0 1-1.2 1.2H14.5v-6.2h-5V21H4.2A1.2 1.2 0 0 1 3 19.8V10.5Z" fill="currentColor"/>
+          </svg>
+          <span>Inicio</span>
+        </a>
+        <a class="nav-item" href="historial.html">
+          <svg class="icon-outline" width="19" height="19" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <circle cx="12" cy="12" r="8.75" stroke="currentColor" stroke-width="1.75"/>
+            <path d="M12 7.5V12l3.2 2" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <svg class="icon-filled" width="19" height="19" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M12 2.75a9.25 9.25 0 1 0 0 18.5 9.25 9.25 0 0 0 0-18.5Zm.8 4.75v4.1l3.1 1.9-.9 1.5-3.9-2.4V7.5h1.7Z" fill="currentColor"/>
+          </svg>
+          <span>Historial</span>
+        </a>
+        <a class="nav-item" href="perfil.html">
+          <svg class="icon-outline" width="19" height="19" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <circle cx="12" cy="8" r="3.6" stroke="currentColor" stroke-width="1.75"/>
+            <path d="M4.8 19.8a7.4 7.4 0 0 1 14.4 0" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/>
+          </svg>
+          <svg class="icon-filled" width="19" height="19" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <circle cx="12" cy="8" r="4" fill="currentColor"/>
+            <path d="M4 20.2a8 8 0 0 1 16 0" fill="currentColor"/>
+          </svg>
+          <span>Perfil</span>
+        </a>
+      </nav>
+    </main>
+
+    <div class="dialog-backdrop" id="confirmDialog" role="dialog" aria-modal="true" aria-labelledby="confirmTitle" aria-hidden="true">
+      <div class="dialog-card">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">
+          <div style="width:38px;height:38px;border-radius:10px;background:var(--alert-red-soft);color:var(--alert-red-text);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M12 3.5L2.5 19.5h19L12 3.5Z" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round"/>
+              <path d="M12 10v4M12 16.5h.01" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <h2 class="dialog-title" id="confirmTitle" style="margin:0;">Confirmar despacho SOS</h2>
+        </div>
+        <p class="dialog-body" id="confirmBody">Se enviará tu ubicación GPS y respaldo de audio en tiempo real al Centro de Control C3 Chaclacayo.</p>
+        <div class="dialog-actions">
+          <button type="button" class="text-btn" id="cancelSosBtn">Cancelar</button>
+          <button type="button" class="c3-btn c3-btn-red c3-btn-sm" id="sendSosBtn">
+            <span>Enviar alerta ahora</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const offlineBanner = document.getElementById('offlineBanner');
+    const activeBanner = document.getElementById('activeBanner');
+    const confirmTitle = document.getElementById('confirmTitle');
+    const confirmBody = document.getElementById('confirmBody');
+    const sendSosBtn = document.getElementById('sendSosBtn');
+
+    if (getProtoParam('offline', '') === '1') {
+      offlineBanner.classList.add('show');
+    }
+    if (getProtoParam('active', '') === '1') {
+      activeBanner.classList.add('show');
+    }
+
+    let selectedTipo = 'POLICIA';
+
+    function openConfirm(tipo, label, triggerEl) {
+      selectedTipo = tipo || 'POLICIA';
+      confirmTitle.textContent = `Confirmar · ${label}`;
+      confirmBody.textContent = `Se notificará de inmediato a Central C3 (${label}) con tu ubicación GPS actual y respaldo ambiental encriptado.`;
+      sendSosBtn.disabled = false;
+      sendSosBtn.innerHTML = '<span>Enviar alerta ahora</span>';
+      openOverlay('confirmDialog', triggerEl);
+    }
+
+    document.querySelectorAll('.sos-card').forEach((card) => {
+      card.addEventListener('click', () => {
+        openConfirm(card.dataset.tipo, card.dataset.label, card);
+      });
+    });
+
+    document.getElementById('cancelSosBtn').addEventListener('click', () => closeOverlays());
+
+    sendSosBtn.addEventListener('click', () => {
+      sendSosBtn.disabled = true;
+      sendSosBtn.innerHTML = '<span class="spinner" aria-hidden="true"></span><span>Enviando...</span>';
+      setTimeout(() => {
+        goProto('estado.html', { tipo: selectedTipo, estado: 'DESPACHADA' });
+      }, 520);
+    });
+
+    const confirmTipo = getProtoParam('confirm', '');
+    if (confirmTipo) {
+      const targetCard = document.querySelector(`.sos-card[data-tipo="${confirmTipo.toUpperCase()}"]`);
+      if (targetCard) openConfirm(targetCard.dataset.tipo, targetCard.dataset.label, targetCard);
+    }
+  </script>
+</body>
+</html>

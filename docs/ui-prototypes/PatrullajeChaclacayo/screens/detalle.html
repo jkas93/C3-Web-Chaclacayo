@@ -1,0 +1,405 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Detalle de emergencia — C3 Patrullaje</title>
+  <link rel="stylesheet" href="../styles/tokens.css" />
+  <link rel="stylesheet" href="../styles/patrullaje.css" />
+  <script src="../styles/theme.js"></script>
+  <style>
+    /* Floating Light Navigation Capsule */
+    .nav-capsule {
+      position: absolute;
+      top: 38px;
+      left: var(--sp-4);
+      right: var(--sp-4);
+      height: 62px;
+      padding: 0 6px;
+      border-radius: var(--radius-pill);
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(24, 24, 27, 0.14);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: var(--shadow-float);
+      z-index: 25;
+    }
+    .nav-capsule.stealth {
+      background: var(--coaction-bg-dark);
+      border-color: rgba(196, 181, 253, 0.38);
+      color: #FFFFFF;
+    }
+
+    /* Bottom Stack holding Center FAB cleanly above the Floating Sheet */
+    .mission-floating-wrap {
+      position: absolute;
+      left: var(--sp-4);
+      right: var(--sp-4);
+      bottom: var(--sp-4);
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: var(--sp-3);
+      z-index: 25;
+      pointer-events: none;
+    }
+    .mission-floating-wrap > * { pointer-events: auto; }
+
+    /* Pill Audio Player (exact concentric geometry: 30px outer - 6px pad = 24px inner button) */
+    .audio-bar {
+      display: flex;
+      align-items: center;
+      gap: var(--sp-3);
+      background: var(--surface-subtle);
+      border-radius: var(--radius-pill);
+      padding: 6px 16px 6px 6px;
+    }
+    .audio-play-btn {
+      width: var(--touch-min);
+      height: var(--touch-min);
+      border-radius: 50%;
+      border: none;
+      background: var(--success-green-soft);
+      color: var(--success-green);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: transform 0.1s ease, background-color 0.15s ease, color 0.15s ease;
+    }
+    .audio-play-btn:active { transform: scale(0.95); }
+    .audio-play-btn.playing {
+      background: var(--alert-red-soft);
+      color: var(--alert-red-text);
+    }
+
+    @keyframes routePing {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.18); }
+      100% { transform: scale(1); }
+    }
+    .route-ping {
+      transform-origin: 127px 457px;
+      animation: routePing 0.55s ease-out 1;
+    }
+  </style>
+</head>
+<body class="standalone">
+  <div class="phone-stage">
+    <div id="statusOverlay" class="android-statusbar dark-text-overlay" aria-hidden="true">
+      <span>13:59</span>
+      <span>GPS · 94%</span>
+    </div>
+
+    <main class="screen-main">
+      <h1 class="sr-only">Detalle de emergencia asignada</h1>
+
+      <div id="mapLayer" class="tactical-map" style="position:absolute;inset:0;">
+        <svg class="map-canvas" viewBox="0 0 412 880" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+          <path class="water" d="M-20,690 C115,655 245,725 440,675 L440,735 C245,785 115,715 -20,750 Z" />
+          <rect class="block" x="48" y="138" width="44" height="58" rx="8" />
+          <rect class="block" x="206" y="132" width="96" height="58" rx="8" />
+          <rect class="park" x="34" y="218" width="98" height="72" rx="16" />
+          <rect class="park" x="268" y="340" width="102" height="68" rx="16" />
+          <path class="road-minor" stroke-width="3" d="M35,10 L35,840 M142,10 L138,840 M254,10 L256,840 M372,10 L368,840 M10,205 L405,190" />
+          <path class="road-base" stroke-width="6.5" d="M90,15 L90,835 M205,15 L192,845 M315,20 L325,835 M10,150 L405,134 M10,385 L405,368" />
+          <path class="road-highway-case" stroke-width="15" d="M-10,300 C120,280 260,248 430,264" />
+          <path class="road-highway" stroke-width="11" d="M-10,300 C120,280 260,248 430,264" />
+          <path id="routeGlow" fill="none" stroke="var(--route-halo)" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" d="M126,456 L146,292 L288,220" />
+          <path id="routePath" fill="none" stroke="var(--route-color)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" d="M126,456 L146,292 L288,220" />
+          <g transform="translate(288,220)">
+            <circle id="sosHalo" r="28" fill="rgba(217,45,60,0.20)" />
+            <circle id="sosCore" r="16" fill="#D92D3C" stroke="#FFFFFF" stroke-width="2.5" />
+            <text id="sosLabel" y="4" text-anchor="middle" fill="#fff" font-size="9.5" font-weight="800">SOS</text>
+          </g>
+          <image id="patrolMarker" href="../assets/ic_vehicle_police.svg" x="105" y="435" width="44" height="44" />
+        </svg>
+
+        <!-- Floating Mission Navigation Capsule -->
+        <header id="navCapsule" class="nav-capsule">
+          <a id="backBtn" href="home.html?estado=EN_SERVICIO" class="icon-btn-clean" style="color:var(--text-primary);" aria-label="Volver al mapa">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
+          </a>
+          <div style="flex:1;min-width:0;">
+            <div id="capsuleEta" class="c3-num" aria-live="polite" style="font-size:17px;font-weight:800;color:var(--text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+              2 min · 620 m
+            </div>
+            <div id="capsuleSub" style="font-size:12px;color:var(--text-secondary);font-weight:600;">
+              Policía · En ruta al punto
+            </div>
+          </div>
+          <span id="prioBadge" class="priority-badge" aria-label="Prioridad 1">P1</span>
+          <button type="button" id="mapThemeBtn" class="icon-btn-clean" style="color:var(--text-primary);" aria-label="Activar mapa nocturno" aria-pressed="false" title="Mapa diurno / nocturno">
+            <svg id="mapThemeIcon" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9.37 5.51A7.35 7.35 0 0 0 9.1 7.5c0 4.08 3.32 7.4 7.4 7.4.68 0 1.35-.09 1.99-.27A7.014 7.014 0 0 1 12 19c-3.86 0-7-3.14-7-7 0-2.93 1.81-5.45 4.37-6.49z"/></svg>
+          </button>
+        </header>
+      </div>
+
+      <!-- Bottom Floating Stack -->
+      <div class="mission-floating-wrap">
+        <button type="button" id="centerFab" class="map-fab" aria-label="Centrar ruta y unidad en el mapa" title="Centrar mapa">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 8c-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4-1.79-4-4-4zm8.94 3A8.994 8.994 0 0 0 13 3.06V1h-2v2.06A8.994 8.994 0 0 0 3.06 11H1v2h2.06A8.994 8.994 0 0 0 11 20.94V23h2v-2.06A8.994 8.994 0 0 0 20.94 13H23v-2h-2.06zM12 19c-3.87 0-7-3.13-7-7s3.13-7 7-7 7 3.13 7 7-3.13 7-7 7z"/></svg>
+        </button>
+
+        <section class="floating-sheet" style="width:100%;" aria-labelledby="citizenHeading">
+          <button type="button" id="sheetHandle" class="sheet-handle" aria-expanded="true" aria-controls="extraDetails" aria-label="Ocultar evidencia de audio"></button>
+
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
+            <div>
+              <h2 id="citizenHeading" style="margin:0;font-size:19px;font-weight:800;color:var(--text-primary);">María Elena Quispe</h2>
+              <div class="c3-tabular" style="font-size:12.5px;color:var(--text-secondary);margin-top:3px;">DNI 44821930 · 13:57:40</div>
+            </div>
+            <span id="stateChip" class="status-chip is-warning" aria-live="polite">Despachada</span>
+          </div>
+
+          <div id="stealthNotice" class="state-banner is-coaction" style="display:none;">
+            Modo Sigilo activo · Sin sirena ni llamada al vecino
+          </div>
+
+          <!-- Tactile Pill CTA Pair -->
+          <div id="ctaRow" style="display:flex;gap:10px;">
+            <button type="button" id="navBtn" class="c3-btn c3-btn-brand c3-btn-sm" style="flex:1.05;font-size:13.5px;padding:0 12px;gap:6px;white-space:nowrap;">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="flex-shrink:0;" aria-hidden="true"><path d="M12 2L4.5 20.29l.71.71L12 18l6.79 3 .71-.71z"/></svg>
+              Iniciar ruta
+            </button>
+            <button type="button" id="arrivedBtn" class="c3-btn c3-btn-amber c3-btn-sm" style="flex:1;font-size:13.5px;padding:0 12px;white-space:nowrap;">
+              Llegué al sitio
+            </button>
+          </div>
+
+          <div id="terminalBox" class="state-banner" role="status" aria-live="polite" style="display:none;text-align:center;"></div>
+
+          <!-- Expandable Audio Drawer -->
+          <div id="extraDetails" style="display:flex;flex-direction:column;gap:10px;">
+            <div class="audio-bar">
+              <button type="button" id="audioBtn" class="audio-play-btn" aria-label="Reproducir evidencia de audio" aria-pressed="false">
+                <svg id="audioIcon" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+              </button>
+              <div style="flex:1;min-width:0;">
+                <div style="font-family:var(--font-display);font-size:13.5px;font-weight:700;color:var(--text-primary);">Evidencia de audio</div>
+                <div id="audioStatus" role="status" aria-live="polite" style="font-size:12px;color:var(--text-secondary);">Respaldo capturado por la app</div>
+              </div>
+              <span id="audioTimer" class="c3-tabular" style="font-size:12.5px;font-weight:600;color:var(--text-secondary);">00:18</span>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <div id="navSheet" class="dialog-backdrop" role="dialog" aria-modal="true" aria-labelledby="navSheetTitle" aria-describedby="navSheetBody">
+      <div class="dialog-card">
+        <h2 id="navSheetTitle" class="dialog-title">Navegación externa</h2>
+        <p id="navSheetBody" class="dialog-body">Abrirá Waze o Google Maps hacia la ubicación reportada (<span class="c3-tabular">-11.9765, -76.7725</span>).</p>
+        <div class="dialog-actions">
+          <button type="button" id="copyCoordsBtn" class="text-btn" style="color:var(--text-secondary);">Copiar coord.</button>
+          <button type="button" id="launchWazeBtn" class="text-btn" style="color:var(--brand-primary);">Abrir Waze</button>
+          <button type="button" class="text-btn" style="color:var(--text-secondary);" onclick="closeDialogs()">Cerrar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const params = new URLSearchParams(location.search);
+    let estado = params.get('estado') || 'DESPACHADA';
+    const isCoaccion = params.get('coaccion') === '1' || estado === 'COACCION';
+    let nightMap = params.get('map') === 'night';
+    let playingAudio = false;
+    let audioSeconds = 18;
+    let audioInterval = null;
+
+    const mapLayer = document.getElementById('mapLayer');
+    const statusOverlay = document.getElementById('statusOverlay');
+    const routePath = document.getElementById('routePath');
+    const routeGlow = document.getElementById('routeGlow');
+    const mapBtn = document.getElementById('mapThemeBtn');
+    const mapThemeIcon = document.getElementById('mapThemeIcon');
+    const MOON_PATH = '<path d="M9.37 5.51A7.35 7.35 0 0 0 9.1 7.5c0 4.08 3.32 7.4 7.4 7.4.68 0 1.35-.09 1.99-.27A7.014 7.014 0 0 1 12 19c-3.86 0-7-3.14-7-7 0-2.93 1.81-5.45 4.37-6.49z"/>';
+    const SUN_PATH = '<path d="M6.76 4.84l-1.8-1.79-1.41 1.41 1.79 1.79 1.42-1.41zM4 10.5H1v2h3v-2zm9-9.95h-2V3.5h2V.55zm7.45 3.91l-1.41-1.41-1.79 1.79 1.41 1.41 1.79-1.79zm-3.21 13.7l1.79 1.8 1.41-1.41-1.8-1.79-1.4 1.4zM20 10.5v2h3v-2h-3zm-8-5c-3.31 0-6 2.69-6 6s2.69 6 6 6 6-2.69 6-6-2.69-6-6-6zm-1 16.95h2V19.5h-2v2.95zm-7.45-3.91l1.41 1.41 1.79-1.8-1.41-1.41-1.79 1.8z"/>';
+
+    function renderMapTheme() {
+      mapLayer.classList.toggle('night', nightMap);
+      mapBtn.setAttribute('aria-pressed', String(nightMap));
+      mapBtn.setAttribute('aria-label', nightMap ? 'Cambiar a mapa diurno' : 'Activar mapa nocturno');
+      mapThemeIcon.innerHTML = nightMap ? SUN_PATH : MOON_PATH;
+      routePath.style.stroke = nightMap ? '#FBBF24' : 'var(--route-color)';
+      routeGlow.style.stroke = nightMap ? 'rgba(251,191,36,0.22)' : 'var(--route-halo)';
+      statusOverlay.style.color = nightMap ? '#FFFFFF' : 'var(--text-primary)';
+      statusOverlay.style.background = nightMap
+        ? 'linear-gradient(180deg, rgba(16,18,22,0.78) 0%, rgba(16,18,22,0) 100%)'
+        : 'linear-gradient(180deg, rgba(239,236,230,0.92) 0%, rgba(239,236,230,0) 100%)';
+      if (window.syncProtoLinks) window.syncProtoLinks({ nightMap });
+    }
+    mapBtn.addEventListener('click', () => {
+      nightMap = !nightMap;
+      renderMapTheme();
+      showToast(nightMap ? 'Mapa nocturno activado' : 'Mapa diurno normal');
+    });
+
+    document.getElementById('centerFab').addEventListener('click', () => {
+      const marker = document.getElementById('patrolMarker');
+      marker.classList.remove('route-ping');
+      void marker.offsetWidth;
+      marker.classList.add('route-ping');
+      showToast('Mapa centrado en la ruta');
+    });
+
+    if (isCoaccion) {
+      document.getElementById('navCapsule').classList.add('stealth');
+      document.getElementById('backBtn').style.color = '#FFFFFF';
+      document.getElementById('mapThemeBtn').style.color = '#DDD6FE';
+      document.getElementById('capsuleEta').style.color = '#FFFFFF';
+      document.getElementById('capsuleSub').style.color = '#EDE9FE';
+      document.getElementById('capsuleSub').textContent = 'Sigilo absoluto · Sin sirena';
+      document.getElementById('stealthNotice').style.display = 'block';
+    }
+
+    function renderMissionState() {
+      const chip = document.getElementById('stateChip');
+      const ctaRow = document.getElementById('ctaRow');
+      const arrivedBtn = document.getElementById('arrivedBtn');
+      const terminalBox = document.getElementById('terminalBox');
+      const patrolMarker = document.getElementById('patrolMarker');
+      const sosHalo = document.getElementById('sosHalo');
+      const sosCore = document.getElementById('sosCore');
+      const sosLabel = document.getElementById('sosLabel');
+      const backBtn = document.getElementById('backBtn');
+      const finished = estado === 'RESUELTA' || estado === 'CANCELADA';
+
+      routePath.style.display = finished ? 'none' : 'block';
+      routeGlow.style.display = finished ? 'none' : 'block';
+      patrolMarker.style.display = finished ? 'none' : 'block';
+      ctaRow.style.display = finished ? 'none' : 'flex';
+      arrivedBtn.style.display = (estado === 'DESPACHADA' || estado === 'COACCION') ? 'inline-flex' : 'none';
+
+      backBtn.dataset.baseHref = finished ? 'home.html?estado=DISPONIBLE' : 'home.html?estado=EN_SERVICIO';
+      if (window.syncProtoLinks) window.syncProtoLinks({ nightMap });
+
+      const labels = {
+        DESPACHADA: isCoaccion ? 'Coacción' : 'Despachada',
+        COACCION: 'Coacción',
+        EN_SITIO: 'En sitio',
+        RESUELTA: 'Resuelta',
+        CANCELADA: 'Cancelada'
+      };
+      chip.textContent = labels[estado] || estado;
+      chip.className = 'status-chip ' + (
+        isCoaccion && !finished ? 'is-coaction' :
+        estado === 'RESUELTA' ? 'is-available' :
+        estado === 'CANCELADA' ? 'is-cancelled' : 'is-warning'
+      );
+
+      if (estado === 'RESUELTA') {
+        sosHalo.setAttribute('fill', 'rgba(15,110,74,0.18)');
+        sosCore.setAttribute('fill', '#0F6E4A');
+        sosLabel.textContent = 'OK';
+      } else if (estado === 'CANCELADA') {
+        sosHalo.setAttribute('fill', 'rgba(87,83,78,0.16)');
+        sosCore.setAttribute('fill', '#57534E');
+        sosLabel.textContent = '—';
+      } else if (isCoaccion) {
+        sosHalo.setAttribute('fill', 'rgba(109,40,217,0.24)');
+        sosCore.setAttribute('fill', '#6D28D9');
+        sosLabel.textContent = '!';
+      } else {
+        sosHalo.setAttribute('fill', 'rgba(217,45,60,0.20)');
+        sosCore.setAttribute('fill', '#D92D3C');
+        sosLabel.textContent = 'SOS';
+      }
+
+      if (estado === 'EN_SITIO') {
+        document.getElementById('capsuleEta').textContent = 'En el sitio';
+        terminalBox.style.display = 'block';
+        terminalBox.className = 'state-banner ' + (isCoaccion ? 'is-coaction' : 'is-warning');
+        terminalBox.textContent = 'Llegada confirmada · La central cerrará la emergencia.';
+      } else if (estado === 'RESUELTA') {
+        document.getElementById('capsuleEta').textContent = 'Misión cerrada';
+        terminalBox.style.display = 'block';
+        terminalBox.className = 'state-banner is-success';
+        terminalBox.textContent = 'Emergencia resuelta';
+      } else if (estado === 'CANCELADA') {
+        document.getElementById('capsuleEta').textContent = 'Misión cancelada';
+        terminalBox.style.display = 'block';
+        terminalBox.className = 'state-banner is-cancelled';
+        terminalBox.textContent = 'Emergencia cancelada';
+      } else {
+        document.getElementById('capsuleEta').textContent = '2 min · 620 m';
+        terminalBox.style.display = 'none';
+      }
+    }
+
+    document.getElementById('arrivedBtn').addEventListener('click', () => {
+      const prev = estado;
+      estado = 'EN_SITIO';
+      renderMissionState();
+      showToast('Llegada confirmada en el sitio', 'Deshacer', () => {
+        estado = prev;
+        renderMissionState();
+      });
+    });
+
+    const navBtn = document.getElementById('navBtn');
+    navBtn.addEventListener('click', () => openDialog('navSheet', navBtn));
+    document.getElementById('copyCoordsBtn').addEventListener('click', () => {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText('-11.9765, -76.7725').catch(() => {});
+      }
+      closeDialogs();
+      showToast('Coordenadas copiadas (-11.9765, -76.7725)');
+    });
+    document.getElementById('launchWazeBtn').addEventListener('click', () => {
+      closeDialogs();
+      showToast('Abriendo ruta externa en Waze…');
+    });
+
+    function stopAudio() {
+      playingAudio = false;
+      clearInterval(audioInterval);
+      audioSeconds = 18;
+      const btn = document.getElementById('audioBtn');
+      btn.classList.remove('playing');
+      btn.setAttribute('aria-pressed', 'false');
+      btn.setAttribute('aria-label', 'Reproducir evidencia de audio');
+      document.getElementById('audioIcon').innerHTML = '<path d="M8 5v14l11-7z"/>';
+      document.getElementById('audioStatus').textContent = 'Respaldo capturado por la app';
+      document.getElementById('audioTimer').textContent = '00:18';
+    }
+
+    document.getElementById('audioBtn').addEventListener('click', function () {
+      if (playingAudio) {
+        stopAudio();
+        return;
+      }
+      playingAudio = true;
+      this.classList.add('playing');
+      this.setAttribute('aria-pressed', 'true');
+      this.setAttribute('aria-label', 'Detener evidencia de audio');
+      document.getElementById('audioIcon').innerHTML = '<path d="M6 6h12v12H6z"/>';
+      document.getElementById('audioStatus').textContent = 'Reproduciendo evidencia…';
+      audioInterval = setInterval(() => {
+        audioSeconds -= 1;
+        if (audioSeconds <= 0) {
+          stopAudio();
+        } else {
+          document.getElementById('audioTimer').textContent = '00:' + String(audioSeconds).padStart(2, '0');
+        }
+      }, 1000);
+    });
+
+    let collapsed = false;
+    document.getElementById('sheetHandle').addEventListener('click', function () {
+      collapsed = !collapsed;
+      document.getElementById('extraDetails').style.display = collapsed ? 'none' : 'flex';
+      this.setAttribute('aria-expanded', String(!collapsed));
+      this.setAttribute('aria-label', collapsed ? 'Mostrar evidencia de audio' : 'Ocultar evidencia de audio');
+    });
+
+    renderMapTheme();
+    renderMissionState();
+  </script>
+</body>
+</html>

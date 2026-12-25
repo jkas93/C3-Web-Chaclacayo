@@ -1,0 +1,7 @@
+packages:
+  - apps/web-c3
+  - packages/c3-contracts
+allowBuilds:
+  '@firebase/util': true
+  protobufjs: true
+  re2: true

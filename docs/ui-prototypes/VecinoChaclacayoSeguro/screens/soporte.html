@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vecino Seguro — Soporte C3</title>
+  <link rel="stylesheet" href="../styles/tokens.css" />
+  <link rel="stylesheet" href="../styles/vecino.css" />
+  <script src="../styles/theme.js"></script>
+  <style>
+    .faq-card {
+      padding: 0;
+      overflow: hidden;
+    }
+
+    .faq-trigger {
+      width: 100%;
+      background: transparent;
+      border: none;
+      min-height: 52px;
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      text-align: left;
+      cursor: pointer;
+      font-family: var(--font-display);
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--text-primary);
+    }
+
+    .faq-chevron {
+      flex-shrink: 0;
+      color: var(--text-secondary);
+      transition: transform 0.16s ease;
+    }
+
+    .faq-card.open .faq-chevron { transform: rotate(180deg); }
+
+    .faq-answer {
+      display: none;
+      padding: 0 16px 14px;
+      font-size: 13px;
+      line-height: 1.48;
+      color: var(--text-secondary);
+    }
+    .faq-card.open .faq-answer { display: block; }
+
+    .support-pills {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 12px;
+    }
+  </style>
+</head>
+<body class="standalone">
+  <div class="phone-stage">
+    <div class="android-statusbar">
+      <span>14:44</span>
+      <span>Soporte · C3</span>
+    </div>
+
+    <header class="c3-topbar">
+      <a href="perfil.html" class="c3-back-btn" aria-label="Volver a perfil">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M15 6l-6 6 6 6" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </a>
+      <div>
+        <h1>Soporte municipal C3</h1>
+        <div class="sub">Canales de ayuda y preguntas</div>
+      </div>
+    </header>
+
+    <main class="screen-main">
+      <div class="screen-scroll page-padded">
+        <section class="c3-card">
+          <h2 style="margin:0 0 4px;font-size:16px;font-weight:800;">Mesa de ayuda ciudadana</h2>
+          <p style="margin:0;font-size:13px;color:var(--text-secondary);">Atención administrativa y soporte técnico de Vecino Seguro Chaclacayo.</p>
+          <a href="mailto:seguridad@munichaclacayo.gob.pe" class="c3-btn c3-btn-tonal c3-btn-sm" style="width:100%;margin-top:12px;font-size:13px;">
+            seguridad@munichaclacayo.gob.pe
+          </a>
+          <div class="support-pills">
+            <a href="tel:105" class="c3-btn c3-btn-surface c3-btn-sm" style="font-size:12.5px;">105 PNP</a>
+            <a href="tel:106" class="c3-btn c3-btn-surface c3-btn-sm" style="font-size:12.5px;">106 SAMU</a>
+            <a href="tel:116" class="c3-btn c3-btn-surface c3-btn-sm" style="font-size:12.5px;">116 Bomb.</a>
+          </div>
+        </section>
+
+        <section style="display:flex;flex-direction:column;gap:10px;" aria-label="Preguntas frecuentes">
+          <article class="c3-card faq-card open">
+            <button type="button" class="faq-trigger" aria-expanded="true">
+              <span>¿Cómo funciona el PIN de coacción (9110)?</span>
+              <svg class="faq-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </button>
+            <div class="faq-answer">
+              Si alguien te obliga a desbloquear la app, ingresa el PIN 9110. La pantalla simulará apagarse por completo mientras envía una alerta silenciosa de máxima prioridad a Central C3.
+            </div>
+          </article>
+
+          <article class="c3-card faq-card">
+            <button type="button" class="faq-trigger" aria-expanded="false">
+              <span>¿Qué pasa si no tengo internet al tocar SOS?</span>
+              <svg class="faq-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </button>
+            <div class="faq-answer">
+              Cuando no hay datos móviles ni Wi-Fi, Vecino Seguro genera automáticamente un SMS de respaldo con tus coordenadas GPS dirigido al receptor C3.
+            </div>
+          </article>
+
+          <article class="c3-card faq-card">
+            <button type="button" class="faq-trigger" aria-expanded="false">
+              <span>¿Cómo actualizo mi dirección o teléfono?</span>
+              <svg class="faq-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </button>
+            <div class="faq-answer">
+              Por validación de identidad municipal, escribe a seguridad@munichaclacayo.gob.pe indicando tu número de DNI y tu nuevo domicilio o celular.
+            </div>
+          </article>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    document.querySelectorAll('.faq-trigger').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const card = btn.closest('.faq-card');
+        const nextOpen = !card.classList.contains('open');
+        card.classList.toggle('open', nextOpen);
+        btn.setAttribute('aria-expanded', String(nextOpen));
+      });
+    });
+  </script>
+</body>
+</html>

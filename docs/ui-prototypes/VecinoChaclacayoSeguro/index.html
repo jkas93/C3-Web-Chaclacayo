@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chaclacayo Seguro — Dirección Visual Ejecutiva (HTML)</title>
+  <link rel="stylesheet" href="./styles/tokens.css" />
+  <style>
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: #0E1014;
+      color: #F9FAFB;
+      font-family: var(--font-sans);
+      display: grid;
+      grid-template-columns: minmax(360px, 500px) 1fr;
+      gap: 28px;
+      padding: 20px 28px;
+    }
+    @media (max-width: 980px) {
+      body { grid-template-columns: 1fr; }
+    }
+    .studio-panel {
+      background: #16181E;
+      border: 1px solid #262932;
+      border-radius: 20px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      height: fit-content;
+    }
+    .badge-c3 {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #D1D5DB;
+      font-size: 10.5px;
+      font-weight: 600;
+      letter-spacing: 0.7px;
+      width: fit-content;
+    }
+    .section-hdr {
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.8px;
+      color: #9CA3AF;
+      margin-bottom: 7px;
+      text-transform: uppercase;
+    }
+    .theme-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .theme-card {
+      background: #1F222A;
+      border: 1.5px solid #2D313C;
+      color: #F3F4F6;
+      border-radius: 12px;
+      padding: 9px 10px;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .theme-card.active {
+      border-color: #FFFFFF;
+      background: #282C36;
+    }
+    .swatch-row { display: flex; gap: 4px; align-items: center; }
+    .swatch {
+      width: 13px;
+      height: 13px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.24);
+    }
+    .toolbar-row { display: flex; gap: 7px; flex-wrap: wrap; }
+    .tool-pill {
+      background: #111318;
+      border: 1px solid #2D313C;
+      color: #9CA3AF;
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .tool-pill.on {
+      border-color: #FFFFFF;
+      color: #FFFFFF;
+      background: #282C36;
+    }
+    .screen-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+    }
+    .jump-btn {
+      background: #1F222A;
+      border: 1px solid #2D313C;
+      color: #F3F4F6;
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 500;
+      text-align: left;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .jump-btn:hover, .jump-btn.active {
+      border-color: #FFFFFF;
+      background: #282C36;
+    }
+    .flow-diagram {
+      background: #111318;
+      border: 1px solid #262932;
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 11.5px;
+      line-height: 1.62;
+      color: #9CA3AF;
+    }
+    .phone-wrap {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+    .device-frame {
+      width: 412px;
+      max-width: 100%;
+      height: 880px;
+      border-radius: 36px;
+      border: 8px solid #1E2028;
+      overflow: hidden;
+      background: var(--bg-app);
+      box-shadow: 0 32px 96px rgba(0, 0, 0, 0.62);
+      transition: width 0.2s ease, height 0.2s ease;
+    }
+    .device-frame.compact {
+      width: 360px;
+      height: 800px;
+    }
+    iframe { width: 100%; height: 100%; border: none; }
+  </style>
+</head>
+<body>
+  <aside class="studio-panel">
+    <div style="display:flex;align-items:center;gap:12px;">
+      <img src="./assets/ic_c3_mark.svg" alt="C3" style="width:42px;height:42px;flex-shrink:0;" />
+      <div>
+        <div class="badge-c3">DISEÑO EJECUTIVO · APP VECINO</div>
+        <h1 style="margin:5px 0 0;font-size:19px;font-weight:700;">Chaclacayo Seguro (HTML)</h1>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-hdr">Propuesta Activa por Defecto: Marfil &amp; Ónix</div>
+      <div class="theme-grid">
+        <button id="th-onix" class="theme-card active" onclick="setTheme('onix')">
+          <div class="swatch-row">
+            <span class="swatch" style="background:#F8F7F4;"></span>
+            <span class="swatch" style="background:#18181B;"></span>
+            <span class="swatch" style="background:#DC2626;"></span>
+          </div>
+          <span>Marfil &amp; Ónix (Activa)</span>
+        </button>
+        <button id="th-pizarra" class="theme-card" onclick="setTheme('pizarra')">
+          <div class="swatch-row">
+            <span class="swatch" style="background:#F5F6F7;"></span>
+            <span class="swatch" style="background:#111827;"></span>
+            <span class="swatch" style="background:#DC2626;"></span>
+          </div>
+          <span>Alabastro &amp; Pizarra</span>
+        </button>
+        <button id="th-borgona" class="theme-card" onclick="setTheme('borgona')">
+          <div class="swatch-row">
+            <span class="swatch" style="background:#F7F6F4;"></span>
+            <span class="swatch" style="background:#7F1D1D;"></span>
+            <span class="swatch" style="background:#1C1917;"></span>
+          </div>
+          <span>Perla &amp; Borgoña</span>
+        </button>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-hdr">Propuesta Tipográfica (Pesos reales, cero faux-bold)</div>
+      <div class="toolbar-row">
+        <button id="ft-plex" class="tool-pill on" onclick="setFont('plex')">1. IBM Plex Sans</button>
+        <button id="ft-instrument" class="tool-pill" onclick="setFont('instrument')">2. Instrument Sans + Inter</button>
+        <button id="ft-dmsans" class="tool-pill" onclick="setFont('dmsans')">3. DM Sans</button>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-hdr">Viewport &amp; Rejilla</div>
+      <div class="toolbar-row">
+        <button id="gridBtn" class="tool-pill" onclick="toggleGrid()">Rejilla 8dp</button>
+        <button id="size412" class="tool-pill on" onclick="setSize(false)">412 × 880</button>
+        <button id="size360" class="tool-pill" onclick="setSize(true)">360 × 800</button>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-hdr">Auth, Seguridad y Sigilo</div>
+      <div class="screen-grid">
+        <button class="jump-btn" onclick="go('screens/login.html', this)">1. Login Ciudadano</button>
+        <button class="jump-btn" onclick="go('screens/initial-key.html', this)">2. Clave Personal Inicial</button>
+        <button class="jump-btn" onclick="go('screens/pin.html', this)">3. PIN Teclado Numérico</button>
+        <button class="jump-btn" onclick="go('screens/sigilo.html?hint=1', this)">4. Modo Sigilo (5 toques)</button>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-hdr">Inicio SOS y Seguimiento Vivo</div>
+      <div class="screen-grid">
+        <button class="jump-btn active" onclick="go('screens/home.html', this)">5. Inicio SOS</button>
+        <button class="jump-btn" onclick="go('screens/home.html?offline=1&active=1', this)">6. Inicio Offline + Activa</button>
+        <button class="jump-btn" onclick="go('screens/estado.html?estado=PENDIENTE', this)">7. Estado · Pendiente</button>
+        <button class="jump-btn" onclick="go('screens/estado.html?estado=DESPACHADA', this)">8. Estado · En Camino</button>
+        <button class="jump-btn" onclick="go('screens/estado.html?estado=EN_SITIO', this)">9. Estado · En Sitio</button>
+        <button class="jump-btn" onclick="go('screens/estado.html?estado=ESCALADA', this)">10. Estado · Escalada</button>
+        <button class="jump-btn" onclick="go('screens/estado.html?estado=RESUELTA', this)">11. Estado · Resuelta</button>
+        <button class="jump-btn" onclick="go('screens/estado.html?estado=CANCELADA', this)">12. Estado · Cancelada</button>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-hdr">Historial y Perfil / Opciones</div>
+      <div class="screen-grid">
+        <button class="jump-btn" onclick="go('screens/historial.html', this)">13. Historial Emergencias</button>
+        <button class="jump-btn" onclick="go('screens/historial.html?sheet=1', this)">14. Historial + Sheet</button>
+        <button class="jump-btn" onclick="go('screens/perfil.html', this)">15. Mi Perfil</button>
+        <button class="jump-btn" onclick="go('screens/cambiar-pin.html', this)">16. Cambiar PIN</button>
+        <button class="jump-btn" onclick="go('screens/notificaciones.html', this)">17. Notificaciones</button>
+        <button class="jump-btn" onclick="go('screens/privacidad.html', this)">18. Políticas Privacidad</button>
+        <button class="jump-btn" onclick="go('screens/soporte.html', this)">19. Ayuda y Soporte</button>
+      </div>
+    </div>
+
+    <div class="flow-diagram">
+      <strong style="color:#F9FAFB;">Qué cambió en este nivel:</strong><br />
+      • <strong style="color:#F9FAFB;">Tipografía de grado institucional:</strong> IBM Plex Sans, Instrument Sans y DM Sans reales.<br />
+      • <strong style="color:#F9FAFB;">Jerarquía real en Inicio:</strong> Despacho prioritario C3 + módulo doble SAMU/Bomberos + línea directa 105/106/116.<br />
+      • <strong style="color:#F9FAFB;">Iconografía de precisión:</strong> Emblemas geométricos multicapa e íconos duales (contorno/sólido) sin cajas pastel.
+    </div>
+  </aside>
+
+  <main class="phone-wrap">
+    <div id="device" class="device-frame">
+      <iframe id="frame" src="screens/home.html?theme=onix&font=plex" title="Vista previa VecinoChaclacayoSeguro"></iframe>
+    </div>
+  </main>
+
+  <script>
+    let currentScreen = 'screens/home.html';
+    let currentTheme = 'onix';
+    let currentFont = 'plex';
+    let showGrid = false;
+
+    function buildFrameUrl(screenPath) {
+      const sep = screenPath.includes('?') ? '&' : '?';
+      let url = `${screenPath}${sep}theme=${currentTheme}&font=${currentFont}`;
+      if (showGrid) url += '&grid=1';
+      return url;
+    }
+
+    function syncThemeStyles() {
+      document.documentElement.setAttribute('data-theme', currentTheme);
+      document.documentElement.setAttribute('data-font', currentFont);
+    }
+
+    function reloadFrame() {
+      syncThemeStyles();
+      document.getElementById('frame').src = buildFrameUrl(currentScreen);
+    }
+
+    function go(screen, btn) {
+      currentScreen = screen;
+      document.querySelectorAll('.jump-btn').forEach((b) => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      reloadFrame();
+    }
+
+    function setTheme(name) {
+      currentTheme = name;
+      document.querySelectorAll('.theme-card').forEach((c) => c.classList.remove('active'));
+      const activeBtn = document.getElementById('th-' + name);
+      if (activeBtn) activeBtn.classList.add('active');
+      reloadFrame();
+    }
+
+    function setFont(name) {
+      currentFont = name;
+      document.querySelectorAll('#ft-plex, #ft-instrument, #ft-dmsans').forEach((c) => c.classList.remove('on'));
+      const activeBtn = document.getElementById('ft-' + name);
+      if (activeBtn) activeBtn.classList.add('on');
+      reloadFrame();
+    }
+
+    function toggleGrid() {
+      showGrid = !showGrid;
+      document.getElementById('gridBtn').classList.toggle('on', showGrid);
+      reloadFrame();
+    }
+
+    function setSize(compact) {
+      document.getElementById('device').classList.toggle('compact', compact);
+      document.getElementById('size412').classList.toggle('on', !compact);
+      document.getElementById('size360').classList.toggle('on', compact);
+    }
+
+    window.addEventListener('message', (ev) => {
+      if (ev.data && ev.data.type === 'vecino-nav') {
+        currentScreen = ev.data.path;
+      }
+    });
+  </script>
+</body>
+</html>

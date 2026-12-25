@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vecino Seguro — Notificaciones</title>
+  <link rel="stylesheet" href="../styles/tokens.css" />
+  <link rel="stylesheet" href="../styles/vecino.css" />
+  <script src="../styles/theme.js"></script>
+  <style>
+    .notif-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 14px 16px;
+      cursor: pointer;
+    }
+
+    .notif-title {
+      font-family: var(--font-display);
+      font-size: 14.5px;
+      font-weight: 800;
+      color: var(--text-primary);
+    }
+
+    .notif-desc {
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      margin-top: 3px;
+      line-height: 1.4;
+    }
+
+    .lock-pill {
+      display: inline-block;
+      margin-top: 6px;
+      padding: 2px 8px;
+      border-radius: var(--radius-pill);
+      background: var(--surface-subtle);
+      font-family: var(--font-display);
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--text-secondary);
+    }
+
+    .switch-wrap {
+      position: relative;
+      width: 52px;
+      height: 32px;
+      flex-shrink: 0;
+    }
+
+    .switch-wrap input {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      margin: 0;
+      cursor: pointer;
+      z-index: 2;
+    }
+    .switch-wrap input:disabled { cursor: not-allowed; }
+
+    .switch-track {
+      position: absolute;
+      inset: 0;
+      border-radius: var(--radius-pill);
+      background: #D4D4D8;
+      transition: background-color 0.16s ease;
+    }
+
+    .switch-thumb {
+      position: absolute;
+      top: 4px;
+      left: 4px;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #FFFFFF;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.22);
+      transition: transform 0.16s ease;
+    }
+
+    .switch-wrap input:checked + .switch-track {
+      background: var(--brand-primary);
+    }
+    .switch-wrap input:checked + .switch-track .switch-thumb {
+      transform: translateX(20px);
+    }
+    .switch-wrap input:disabled + .switch-track {
+      opacity: 0.65;
+    }
+    .switch-wrap input:focus-visible + .switch-track {
+      outline: 3px solid #2563EB;
+      outline-offset: 2px;
+    }
+  </style>
+</head>
+<body class="standalone">
+  <div class="phone-stage">
+    <div class="android-statusbar">
+      <span>14:42</span>
+      <span>Preferencias · C3</span>
+    </div>
+
+    <header class="c3-topbar">
+      <a href="perfil.html" class="c3-back-btn" aria-label="Volver a perfil">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M15 6l-6 6 6 6" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </a>
+      <div>
+        <h1>Notificaciones</h1>
+        <div class="sub">Alertas y avisos vecinales</div>
+      </div>
+    </header>
+
+    <main class="screen-main">
+      <div class="screen-scroll page-padded">
+        <div class="c3-card" style="padding:0;overflow:hidden;">
+          <label class="notif-row" style="cursor:default;">
+            <div>
+              <div class="notif-title">Alertas de emergencia C3</div>
+              <div class="notif-desc">Confirmaciones de despacho, arribo de patrulla y avisos críticos del distrito.</div>
+              <span class="lock-pill">Obligatorio por seguridad</span>
+            </div>
+            <span class="switch-wrap">
+              <input type="checkbox" checked disabled aria-label="Alertas de emergencia C3" />
+              <span class="switch-track"><span class="switch-thumb"></span></span>
+            </span>
+          </label>
+
+          <div class="card-divider"></div>
+
+          <label class="notif-row" for="toggleNews">
+            <div>
+              <div class="notif-title">Boletines de seguridad</div>
+              <div class="notif-desc">Recomendaciones preventivas, cortes viales y campañas de Serenazgo.</div>
+            </div>
+            <span class="switch-wrap">
+              <input id="toggleNews" type="checkbox" checked />
+              <span class="switch-track"><span class="switch-thumb"></span></span>
+            </span>
+          </label>
+
+          <div class="card-divider"></div>
+
+          <label class="notif-row" for="toggleStatus">
+            <div>
+              <div class="notif-title">Estado de mis reportes</div>
+              <div class="notif-desc">Actualizaciones cuando un operador valida o cierra tu incidente.</div>
+            </div>
+            <span class="switch-wrap">
+              <input id="toggleStatus" type="checkbox" checked />
+              <span class="switch-track"><span class="switch-thumb"></span></span>
+            </span>
+          </label>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    document.getElementById('toggleNews').addEventListener('change', (ev) => {
+      showToast(ev.target.checked ? 'Boletines activados' : 'Boletines silenciados');
+    });
+    document.getElementById('toggleStatus').addEventListener('change', (ev) => {
+      showToast(ev.target.checked ? 'Avisos de estado activados' : 'Avisos de estado silenciados');
+    });
+  </script>
+</body>
+</html>
