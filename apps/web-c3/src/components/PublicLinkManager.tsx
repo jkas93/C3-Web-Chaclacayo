@@ -94,37 +94,43 @@ export const PublicLinkManager = ({ rol }: { rol: string | null }) => {
 
   return (
     <>
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-c3-border bg-c3-surface p-4 shadow-xs">
-        <div className="flex items-start gap-3">
-          <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-c3-accent-soft text-c3-navy-800 dark:text-c3-accent">
-            <Globe size={18} aria-hidden="true" />
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-c3-border bg-c3-surface px-4 py-3 shadow-xs">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-c3-accent-soft text-c3-navy-800 dark:text-c3-accent">
+            <Globe size={16} aria-hidden="true" />
           </div>
-          <div>
-            <h2 className="m-0 mb-1 text-base font-bold text-c3-text">Mapa Público en Vivo</h2>
-            <p className="m-0 text-xs text-c3-text-secondary">
+          <div className="min-w-0 text-xs">
+            <span className="font-bold text-c3-text">Mapa Público en Vivo</span>
+            <span className="mx-2 text-c3-border-strong">·</span>
+            <span className="text-c3-text-secondary">
               {activeLink
-                ? `Enlace público activo hasta ${new Date(activeLink.expiresAtMs).toLocaleTimeString('es-PE', { timeZone: 'America/Lima' })}.`
-                : 'No hay ningún enlace público activo en este momento.'}
-            </p>
+                ? `Activo hasta ${new Date(activeLink.expiresAtMs).toLocaleTimeString('es-PE', { timeZone: 'America/Lima' })}`
+                : 'Sin enlace activo'}
+            </span>
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
           {activeLink ? (
             <>
-              <button type="button" onClick={handleCopy} className="btn btn--ghost">
-                <Copy size={14} aria-hidden="true" /> Copiar URL
+              <button type="button" onClick={handleCopy} className="btn btn--ghost btn--sm">
+                <Copy size={13} aria-hidden="true" /> Copiar URL
               </button>
               <button
                 type="button"
                 onClick={() => setConfirmRevokeOpen(true)}
-                className="btn btn--danger"
+                className="btn btn--danger btn--sm"
                 disabled={busy}
               >
-                <Link2Off size={14} aria-hidden="true" /> Caducar Enlace
+                <Link2Off size={13} aria-hidden="true" /> Caducar Enlace
               </button>
             </>
           ) : (
-            <button type="button" onClick={handleGenerate} className="btn btn--primary" disabled={busy}>
+            <button
+              type="button"
+              onClick={handleGenerate}
+              className="btn btn--ghost btn--sm"
+              disabled={busy}
+            >
               {busy ? 'Generando...' : 'Generar Enlace'}
             </button>
           )}

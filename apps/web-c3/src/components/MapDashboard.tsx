@@ -9,30 +9,19 @@ import {
 } from '@react-google-maps/api';
 import { useEmergencias } from '../hooks/useEmergencias';
 import { usePatrulleros } from '../hooks/usePatrulleros';
+import { useNowTick } from '../hooks/useNowTick';
+import { useCuadrantes } from '../hooks/useCuadrantes';
 import { useDespachoTracking } from '../data/store/realtimeSubscriptions';
 import { useAuth } from '../context/AuthContext';
-import { db, functions } from '../services/firebase';
-import { collection, onSnapshot } from 'firebase/firestore';
-import { httpsCallable } from 'firebase/functions';
 import {
   EstadoEmergencia,
   EstadoPatrullero,
+  ESTADOS_EMERGENCIA_ACTIVOS,
   ESTADOS_EMERGENCIA_TERMINALES,
 } from '../types/enums';
 import { AlertaCoaccion } from './AlertaCoaccion';
 import type { Emergencia } from '../types/Emergencia';
-import {
-  CarFront,
-  CheckCircle2,
-  Compass,
-  Layers,
-  MapPinned,
-  Navigation,
-  RadioTower,
-  ShieldAlert,
-  Undo2,
-  X,
-} from 'lucide-react';
+import { MapPinned } from 'lucide-react';
 import {
   GOOGLE_MAPS_API_KEY,
   GOOGLE_MAPS_LIBRARIES,
@@ -40,30 +29,22 @@ import {
   MAP_CENTER_POSITION,
   decodePolyline,
 } from '../core/mapsConfig';
-import { getSafeMediaUrl } from '../core/urlUtils';
-import { getFriendlyErrorMessage } from '../core/errorUtils';
+import { extractSafeMediaUrls } from '../core/urlUtils';
 import { MapsErrorBoundary } from './MapsErrorBoundary';
-import { useToast } from './ToastProvider';
 import { getEmergenciaIcon } from '../utils/MapMarkerUtils';
 import { CustomAdvancedMarker } from './CustomAdvancedMarker';
-import { C3Dialog, C3MetricCard, C3ServiceBadge, C3StatusBadge } from './ui';
 import { TacticalQueuePanel } from './map/TacticalQueuePanel';
 import { MissionControlBar } from './map/MissionControlBar';
 import { PatrolClusterLayer } from './map/PatrolClusterLayer';
-import { cn } from '../lib/utils';
+import { PatrolPopoverCard } from './map/PatrolPopoverCard';
+import { MapKpiStrip } from './map/MapKpiStrip';
+import { MapControlsOverlay } from './map/MapControlsOverlay';
+import { CuadranteDialog } from './map/CuadranteDialog';
 
 const mapContainerStyle = {
   height: '100%',
   width: '100%',
 };
-
-const ACTIVE_STATES = [
-  'PENDIENTE',
-  'PENDIENTE_SIN_UNIDAD',
-  'DESPACHADA',
-  'COACCION',
-  'ESCALADA',
-] as const;
 
 const metersBetween = (a: google.maps.LatLngLiteral, b: google.maps.LatLngLiteral) => {
   const earthRadius = 6_371_000;
@@ -78,13 +59,15 @@ const metersBetween = (a: google.maps.LatLngLiteral, b: google.maps.LatLngLitera
   return earthRadius * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
 };
 
-interface Cuadrante {
-  id: string;
-  nombre: string;
-  path: google.maps.LatLngLiteral[];
+interface MapDashboardProps {
+  initialIncidenteId?: string | null;
+  onDismissInitialIncidente?: () => void;
 }
 
-const MapDashboardInner = () => {
+const MapDashboardInner = ({
+  initialIncidenteId = null,
+  onDismissInitialIncidente,
+}: MapDashboardProps) => {
   const { isLoaded, loadError } = useJsApiLoader({
     id: 'google-map-script',
     googleMapsApiKey: GOOGLE_MAPS_API_KEY,
@@ -94,32 +77,33 @@ const MapDashboardInner = () => {
   const { rol, isAdmin } = useAuth();
   const { emergencias, error: emergenciasError } = useEmergencias(rol);
   const { patrulleros, error: patrullerosError } = usePatrulleros(rol);
-  const { showToast } = useToast();
+  const now = useNowTick(30_000);
 
   const [selectedEmergenciaId, setSelectedEmergenciaId] = useState<string | null>(null);
+  const [dismissedInitialId, setDismissedInitialId] = useState<string | null>(null);
   const [directionsResponse, setDirectionsResponse] = useState<google.maps.DirectionsResult | null>(
     null
   );
   const [routeInfo, setRouteInfo] = useState<{ distance: string; duration: string } | null>(null);
   const [shouldFetchDirections, setShouldFetchDirections] = useState(false);
-  const [now, setNow] = useState(() => Date.now());
   const [mapsAuthFailed, setMapsAuthFailed] = useState(false);
 
-  const [cuadrantes, setCuadrantes] = useState<Cuadrante[]>([]);
-  const [isDrawingMode, setIsDrawingMode] = useState(false);
-  const [draftPolygon, setDraftPolygon] = useState<{ lat: number; lng: number }[]>([]);
-  const [cuadranteDialogOpen, setCuadranteDialogOpen] = useState(false);
-  const [cuadranteNombre, setCuadranteNombre] = useState('');
-  const [savingCuadrante, setSavingCuadrante] = useState(false);
   const [activeKpiFilter, setActiveKpiFilter] = useState<string | null>(null);
   const [queueCollapsed, setQueueCollapsed] = useState(false);
   const [queueQuery, setQueueQuery] = useState('');
   const [selectedPatrolId, setSelectedPatrolId] = useState<string | null>(null);
   const [clusterPatrols, setClusterPatrols] = useState(true);
+  const [hideOfflinePatrols, setHideOfflinePatrols] = useState(false);
   const [mapInstance, setMapInstance] = useState<google.maps.Map | null>(null);
   const [isDarkTheme, setIsDarkTheme] = useState(
     () => document.documentElement.dataset.theme === 'dark'
   );
+
+  const effectiveSelectedEmergenciaId =
+    selectedEmergenciaId ??
+    (initialIncidenteId && initialIncidenteId !== dismissedInitialId
+      ? initialIncidenteId
+      : null);
 
   useEffect(() => {
     const observer = new MutationObserver(() => {
@@ -132,7 +116,7 @@ const MapDashboardInner = () => {
     return () => observer.disconnect();
   }, []);
 
-  const despachoTracking = useDespachoTracking(selectedEmergenciaId);
+  const despachoTracking = useDespachoTracking(effectiveSelectedEmergenciaId);
   const backendRoutePath = useMemo(
     () => (despachoTracking?.polyline ? decodePolyline(despachoTracking.polyline) : []),
     [despachoTracking]
@@ -150,68 +134,10 @@ const MapDashboardInner = () => {
     };
   }, []);
 
-  useEffect(() => {
-    const unsub = onSnapshot(
-      collection(db, 'cuadrantes'),
-      snap => {
-        setCuadrantes(snap.docs.map(d => ({ id: d.id, ...d.data() }) as Cuadrante));
-      },
-      err => {
-        showToast(getFriendlyErrorMessage(err, 'No se pudieron cargar los cuadrantes.'), 'error');
-      }
-    );
-    return () => unsub();
-  }, [showToast]);
-
-  const handleMapClick = useCallback(
-    (e: google.maps.MapMouseEvent) => {
-      if (!isDrawingMode || !e.latLng) return;
-      const lat = e.latLng.lat();
-      const lng = e.latLng.lng();
-      setDraftPolygon(prev => [...prev, { lat, lng }]);
-    },
-    [isDrawingMode]
-  );
-
-  const onPolygonComplete = useCallback(() => {
-    if (draftPolygon.length < 3) {
-      showToast('Un cuadrante necesita al menos 3 puntos.', 'error');
-      return;
-    }
-    setCuadranteNombre('');
-    setCuadranteDialogOpen(true);
-  }, [draftPolygon.length, showToast]);
-
-  const handleSaveCuadrante = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const nombre = cuadranteNombre.trim();
-    if (nombre.length < 3) {
-      showToast('Ingrese un nombre de al menos 3 caracteres.', 'error');
-      return;
-    }
-    setSavingCuadrante(true);
-    try {
-      const crearCuadrante = httpsCallable(functions, 'crearCuadrante');
-      await crearCuadrante({ nombre, path: draftPolygon });
-      showToast(`Cuadrante "${nombre}" guardado.`, 'success');
-      setCuadranteDialogOpen(false);
-      setIsDrawingMode(false);
-      setDraftPolygon([]);
-    } catch (err) {
-      showToast(getFriendlyErrorMessage(err, 'Error al guardar el cuadrante.'), 'error');
-    } finally {
-      setSavingCuadrante(false);
-    }
-  };
-
-  const emergenciasFiltradas = useMemo(
+  const emergenciasActivasFiltradas = useMemo(
     () =>
       emergencias.filter(e => {
-        if (
-          e.latitud == null ||
-          e.longitud == null ||
-          ESTADOS_EMERGENCIA_TERMINALES.includes(e.estado)
-        ) {
+        if (ESTADOS_EMERGENCIA_TERMINALES.includes(e.estado)) {
           return false;
         }
         if (!activeKpiFilter) return true;
@@ -225,10 +151,44 @@ const MapDashboardInner = () => {
     [emergencias, activeKpiFilter]
   );
 
+  const emergenciasFiltradas = useMemo(
+    () =>
+      emergenciasActivasFiltradas.filter(
+        e => Number.isFinite(e.latitud) && Number.isFinite(e.longitud)
+      ),
+    [emergenciasActivasFiltradas]
+  );
+
   const patrullerosFiltrados = useMemo(
-    () => patrulleros.filter(p => p.latitud != null && p.longitud != null),
+    () =>
+      patrulleros.filter(p => Number.isFinite(p.latitud) && Number.isFinite(p.longitud)),
     [patrulleros]
   );
+
+  const patrullerosVisibles = useMemo(
+    () =>
+      hideOfflinePatrols
+        ? patrullerosFiltrados.filter(p => p.estado !== EstadoPatrullero.FUERA_DE_SERVICIO)
+        : patrullerosFiltrados,
+    [patrullerosFiltrados, hideOfflinePatrols]
+  );
+
+  const {
+    cuadrantes,
+    isDrawingMode,
+    setIsDrawingMode,
+    draftPolygon,
+    setDraftPolygon,
+    cuadranteDialogOpen,
+    setCuadranteDialogOpen,
+    cuadranteNombre,
+    setCuadranteNombre,
+    savingCuadrante,
+    alertasGeocerca,
+    handleMapClick,
+    onPolygonComplete,
+    handleSaveCuadrante,
+  } = useCuadrantes(patrullerosFiltrados);
 
   const selectedPatrolPopover = useMemo(
     () => patrullerosFiltrados.find(p => p.uid === selectedPatrolId) ?? null,
@@ -237,8 +197,7 @@ const MapDashboardInner = () => {
 
   const colaOperativa = useMemo(() => {
     const term = queueQuery.trim().toLowerCase();
-    return emergenciasFiltradas.filter(e => {
-      if (ESTADOS_EMERGENCIA_TERMINALES.includes(e.estado)) return false;
+    return emergenciasActivasFiltradas.filter(e => {
       if (!term) return true;
       return (
         e.tipo.toLowerCase().includes(term) ||
@@ -247,43 +206,14 @@ const MapDashboardInner = () => {
         e.id.toLowerCase().includes(term)
       );
     });
-  }, [emergenciasFiltradas, queueQuery]);
-
-  const alertasGeocerca = useMemo(() => {
-    if (!window.google?.maps?.geometry) return [];
-
-    const alertas: { patrullaId: string; nombre: string; cuadranteNombre: string }[] = [];
-
-    patrullerosFiltrados.forEach(p => {
-      if (p.cuadranteAsignadoId && p.estado === EstadoPatrullero.EN_SERVICIO) {
-        const cuadrante = cuadrantes.find(c => c.id === p.cuadranteAsignadoId);
-        if (cuadrante) {
-          const latLng = new window.google.maps.LatLng(p.latitud, p.longitud);
-          const polygon = new window.google.maps.Polygon({ paths: cuadrante.path });
-          const isInside = window.google.maps.geometry.poly.containsLocation(latLng, polygon);
-
-          if (!isInside) {
-            alertas.push({
-              patrullaId: p.uid,
-              nombre: p.nombre,
-              cuadranteNombre: cuadrante.nombre,
-            });
-          }
-        }
-      }
-    });
-
-    return alertas;
-  }, [patrullerosFiltrados, cuadrantes]);
-
-  useEffect(() => {
-    const interval = setInterval(() => setNow(Date.now()), 30_000);
-    return () => clearInterval(interval);
-  }, []);
+  }, [emergenciasActivasFiltradas, queueQuery]);
 
   const selectedEmergencia = useMemo(
-    () => emergencias.find(e => e.id === selectedEmergenciaId) ?? null,
-    [emergencias, selectedEmergenciaId]
+    () =>
+      effectiveSelectedEmergenciaId
+        ? emergencias.find(e => e.id === effectiveSelectedEmergenciaId) ?? null
+        : null,
+    [emergencias, effectiveSelectedEmergenciaId]
   );
 
   const mapRef = useRef<google.maps.Map | null>(null);
@@ -291,6 +221,27 @@ const MapDashboardInner = () => {
     mapRef.current = map;
     setMapInstance(map);
   }, []);
+
+  const pannedInitialRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (
+      !initialIncidenteId ||
+      initialIncidenteId === dismissedInitialId ||
+      !mapInstance ||
+      !selectedEmergencia ||
+      selectedEmergencia.id !== initialIncidenteId ||
+      pannedInitialRef.current === initialIncidenteId
+    ) {
+      return;
+    }
+    const lat = selectedEmergencia.latitudActual ?? selectedEmergencia.latitud;
+    const lng = selectedEmergencia.longitudActual ?? selectedEmergencia.longitud;
+    if (Number.isFinite(lat) && Number.isFinite(lng)) {
+      pannedInitialRef.current = initialIncidenteId;
+      mapInstance.panTo({ lat, lng });
+      mapInstance.setZoom(16);
+    }
+  }, [initialIncidenteId, dismissedInitialId, mapInstance, selectedEmergencia]);
 
   const mapOptions = useMemo<google.maps.MapOptions>(
     () =>
@@ -315,7 +266,7 @@ const MapDashboardInner = () => {
   useEffect(() => {
     const currentActiveIds = new Set(
       emergencias
-        .filter(e => (ACTIVE_STATES as readonly string[]).includes(e.estado))
+        .filter(e => ESTADOS_EMERGENCIA_ACTIVOS.includes(e.estado))
         .map(e => e.id)
     );
 
@@ -323,19 +274,22 @@ const MapDashboardInner = () => {
 
     if (newIds.length > 0 && prevEmergenciaIdsRef.current.size > 0) {
       const newEmergencia = emergencias.find(e => e.id === newIds[0]);
-      if (
-        newEmergencia &&
-        Number.isFinite(newEmergencia.latitud) &&
-        Number.isFinite(newEmergencia.longitud)
-      ) {
+      if (newEmergencia) {
         setSelectedEmergenciaId(newEmergencia.id);
         setDirectionsResponse(null);
         setRouteInfo(null);
-        setShouldFetchDirections(true);
 
-        if (mapRef.current) {
-          mapRef.current.panTo({ lat: newEmergencia.latitud, lng: newEmergencia.longitud });
-          mapRef.current.setZoom(16);
+        if (
+          Number.isFinite(newEmergencia.latitud) &&
+          Number.isFinite(newEmergencia.longitud)
+        ) {
+          setShouldFetchDirections(true);
+          if (mapRef.current) {
+            mapRef.current.panTo({ lat: newEmergencia.latitud, lng: newEmergencia.longitud });
+            mapRef.current.setZoom(16);
+          }
+        } else {
+          setShouldFetchDirections(false);
         }
       }
     }
@@ -408,8 +362,14 @@ const MapDashboardInner = () => {
     updatedAt: number;
   } | null>(null);
 
+  const hasSelectedGps = Boolean(
+    selectedEmergencia &&
+      Number.isFinite(selectedEmergencia.latitudActual ?? selectedEmergencia.latitud) &&
+      Number.isFinite(selectedEmergencia.longitudActual ?? selectedEmergencia.longitud)
+  );
+
   useEffect(() => {
-    if (!selectedEmergencia || !activePatrol || backendRoutePath.length >= 2) {
+    if (!selectedEmergencia || !hasSelectedGps || !activePatrol || backendRoutePath.length >= 2) {
       lastRouteInputRef.current = null;
       return;
     }
@@ -430,26 +390,33 @@ const MapDashboardInner = () => {
       setRouteInfo(null);
       setShouldFetchDirections(true);
     }
-  }, [selectedEmergencia, activePatrol, backendRoutePath.length, now]);
+  }, [selectedEmergencia, hasSelectedGps, activePatrol, backendRoutePath.length, now]);
 
   const handleSelectEmergencia = useCallback((e: Emergencia) => {
     setSelectedEmergenciaId(e.id);
     setDirectionsResponse(null);
     setRouteInfo(null);
-    setShouldFetchDirections(true);
     lastRouteInputRef.current = null;
 
-    if (mapRef.current) {
-      mapRef.current.panTo({
-        lat: e.latitudActual ?? e.latitud,
-        lng: e.longitudActual ?? e.longitud,
-      });
-      mapRef.current.setZoom(16);
+    const targetLat = e.latitudActual ?? e.latitud;
+    const targetLng = e.longitudActual ?? e.longitud;
+    if (Number.isFinite(targetLat) && Number.isFinite(targetLng)) {
+      setShouldFetchDirections(true);
+      if (mapRef.current) {
+        mapRef.current.panTo({ lat: targetLat, lng: targetLng });
+        mapRef.current.setZoom(16);
+      }
+    } else {
+      setShouldFetchDirections(false);
     }
   }, []);
 
   const handleCloseMission = useCallback(() => {
     setSelectedEmergenciaId(null);
+    if (initialIncidenteId) {
+      setDismissedInitialId(initialIncidenteId);
+      onDismissInitialIncidente?.();
+    }
     setDirectionsResponse(null);
     setRouteInfo(null);
     setShouldFetchDirections(false);
@@ -459,7 +426,7 @@ const MapDashboardInner = () => {
       mapRef.current.panTo(MAP_CENTER_POSITION);
       mapRef.current.setZoom(15);
     }
-  }, []);
+  }, [initialIncidenteId, onDismissInitialIncidente]);
 
   const handleSelectPatrol = useCallback((uid: string) => {
     setSelectedPatrolId(prev => (prev === uid ? null : uid));
@@ -474,7 +441,16 @@ const MapDashboardInner = () => {
     return `Hace ${Math.floor(mins / 60)}h ${mins % 60}min`;
   }, [selectedEmergencia, now]);
 
-  const safeAudioUrl = getSafeMediaUrl(selectedEmergencia?.audioUrl);
+  const safeAudioUrl = useMemo(() => {
+    if (!selectedEmergencia) return null;
+    return (
+      extractSafeMediaUrls(
+        selectedEmergencia.audioUrl,
+        selectedEmergencia.evidenciasAudioUrls,
+        selectedEmergencia.evidenciasAudioUrlsCsv
+      )[0] ?? null
+    );
+  }, [selectedEmergencia]);
   const officialEtaText =
     despachoTracking?.etaMinutos != null
       ? `${despachoTracking.etaMinutos} min`
@@ -521,66 +497,17 @@ const MapDashboardInner = () => {
         </div>
       )}
 
-      {/* KPI Cards */}
-      <div
-        role="status"
-        aria-live="polite"
-        className="mobile-padding-top grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5"
-      >
-        {[
-          {
-            key: 'PENDIENTE',
-            label: 'Pendientes',
-            count: stats.pendientes,
-            color: 'var(--c3-state-pending)',
-            icon: <ShieldAlert size={19} />,
-          },
-          {
-            key: 'PENDIENTE_SIN_UNIDAD',
-            label: 'Sin unidad',
-            count: stats.sinUnidad,
-            color: 'var(--c3-state-en-route)',
-            icon: <RadioTower size={19} />,
-          },
-          {
-            key: 'DESPACHADA',
-            label: 'Despachadas',
-            count: stats.despachadas,
-            color: 'var(--c3-info)',
-            icon: <Navigation size={19} />,
-          },
-          {
-            key: 'EN_SITIO',
-            label: 'En sitio',
-            count: stats.enSitio,
-            color: 'var(--c3-state-en-sitio)',
-            icon: <MapPinned size={19} />,
-          },
-          {
-            key: null,
-            label: 'Unidades activas',
-            count: `${stats.patrullerosActivos}/${stats.patrullerosTotal}`,
-            color: 'var(--c3-state-success)',
-            icon: <CarFront size={19} />,
-          },
-        ].map(stat => (
-          <C3MetricCard
-            key={stat.label}
-            label={stat.label}
-            value={stat.count}
-            icon={stat.icon}
-            color={stat.color}
-            active={stat.key ? activeKpiFilter === stat.key : false}
-            onClick={() => {
-              if (stat.key === null) {
-                setActiveKpiFilter(null);
-              } else {
-                setActiveKpiFilter(prev => (prev === stat.key ? null : stat.key));
-              }
-            }}
-          />
-        ))}
-      </div>
+      <MapKpiStrip
+        stats={stats}
+        activeKpiFilter={activeKpiFilter}
+        onSelectFilter={key => {
+          if (key === null) {
+            setActiveKpiFilter(null);
+          } else {
+            setActiveKpiFilter(prev => (prev === key ? null : key));
+          }
+        }}
+      />
 
       {alertasGeocerca.length > 0 && (
         <div
@@ -600,7 +527,7 @@ const MapDashboardInner = () => {
         </div>
       )}
 
-      {hasCoaccion && <AlertaCoaccion />}
+      {hasCoaccion && <AlertaCoaccion playSound={false} />}
 
       {selectedEmergencia && (
         <MissionControlBar
@@ -636,6 +563,7 @@ const MapDashboardInner = () => {
           )}
 
           {selectedEmergencia &&
+            hasSelectedGps &&
             activePatrol &&
             backendRoutePath.length < 2 &&
             shouldFetchDirections &&
@@ -686,7 +614,7 @@ const MapDashboardInner = () => {
 
           <PatrolClusterLayer
             map={mapInstance}
-            patrulleros={patrullerosFiltrados}
+            patrulleros={patrullerosVisibles}
             assignedPatrolUid={selectedEmergencia?.patrullaAsignadaId ?? null}
             clusterEnabled={clusterPatrols}
             onSelectPatrol={handleSelectPatrol}
@@ -722,158 +650,38 @@ const MapDashboardInner = () => {
         </GoogleMap>
 
         {selectedPatrolPopover && (
-          <div
-            className="absolute bottom-16 left-3 z-[35] w-72 rounded-2xl border border-c3-border bg-c3-surface/95 p-4 text-c3-text shadow-2xl backdrop-blur-md"
-            role="dialog"
-            aria-label={`Detalle de unidad ${selectedPatrolPopover.unidad || selectedPatrolPopover.nombre}`}
-          >
-            <div className="flex items-start justify-between gap-2">
-              <div className="min-w-0">
-                <C3ServiceBadge tipo={selectedPatrolPopover.tipoServicio} />
-                <h3 className="m-0 mt-2 truncate text-base font-extrabold text-c3-text">
-                  {selectedPatrolPopover.unidad || selectedPatrolPopover.nombre}
-                </h3>
-                <span className="c3-tabular block truncate text-xs text-c3-text-secondary">
-                  Placa: {selectedPatrolPopover.placa || 'S/N'} · {selectedPatrolPopover.nombre}
-                </span>
-              </div>
-              <button
-                type="button"
-                className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-c3-border bg-c3-surface-subtle text-c3-text-muted transition hover:text-c3-text cursor-pointer"
-                onClick={() => setSelectedPatrolId(null)}
-                aria-label="Cerrar tarjeta de unidad"
-              >
-                <X size={14} />
-              </button>
-            </div>
-            <div className="mt-3 flex items-center justify-between gap-2 border-t border-c3-border pt-2.5">
-              <C3StatusBadge
-                label={selectedPatrolPopover.estado}
-                color={
-                  selectedPatrolPopover.estado === 'DISPONIBLE'
-                    ? 'var(--c3-state-success)'
-                    : selectedPatrolPopover.estado === 'EN_SERVICIO'
-                      ? 'var(--c3-state-en-route)'
-                      : 'var(--c3-state-cancelled)'
-                }
-              />
-              <button
-                type="button"
-                className="btn btn--ghost btn--sm"
-                onClick={() => {
-                  mapRef.current?.panTo({
-                    lat: selectedPatrolPopover.latitud,
-                    lng: selectedPatrolPopover.longitud,
-                  });
-                  mapRef.current?.setZoom(16);
-                }}
-              >
-                <Navigation size={13} aria-hidden="true" /> Centrar
-              </button>
-            </div>
-          </div>
-        )}
-
-        {/* Map Controls Strip */}
-        <div className="absolute left-3 top-3 z-[25] flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => {
-              mapRef.current?.panTo(MAP_CENTER_POSITION);
-              mapRef.current?.setZoom(14);
+          <PatrolPopoverCard
+            patrol={selectedPatrolPopover}
+            onClose={() => setSelectedPatrolId(null)}
+            onCenter={patrol => {
+              mapRef.current?.panTo({
+                lat: patrol.latitud,
+                lng: patrol.longitud,
+              });
+              mapRef.current?.setZoom(16);
             }}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-c3-border bg-c3-surface/92 px-3 py-1.5 text-xs font-bold text-c3-text shadow-md backdrop-blur-md transition hover:border-c3-accent cursor-pointer"
-            title="Centrar vista en Chaclacayo"
-          >
-            <Compass size={14} className="text-c3-accent" aria-hidden="true" />
-            <span>Chaclacayo</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setClusterPatrols(prev => !prev)}
-            aria-pressed={clusterPatrols}
-            className={cn(
-              'inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold shadow-md backdrop-blur-md transition cursor-pointer',
-              clusterPatrols
-                ? 'border-c3-accent/60 bg-c3-surface/92 text-c3-text'
-                : 'border-c3-border bg-c3-surface/85 text-c3-text-secondary'
-            )}
-          >
-            <Layers size={14} className="text-c3-accent" aria-hidden="true" />
-            <span>{clusterPatrols ? 'Agrupación activa' : 'Marcadores individuales'}</span>
-          </button>
-        </div>
-
-        {/* Admin Quadrant Tools */}
-        {isAdmin && (
-          <div className="desktop-only absolute bottom-3 right-3 z-[25] flex flex-col items-end gap-2">
-            {isDrawingMode && draftPolygon.length >= 1 && (
-              <button
-                type="button"
-                onClick={() => setDraftPolygon(prev => prev.slice(0, -1))}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-c3-navy-700 px-3.5 py-2 text-xs font-bold text-white shadow-lg transition hover:brightness-110 cursor-pointer"
-              >
-                <Undo2 size={15} aria-hidden="true" /> Deshacer punto ({draftPolygon.length})
-              </button>
-            )}
-
-            {isDrawingMode && draftPolygon.length >= 3 && (
-              <button
-                type="button"
-                onClick={onPolygonComplete}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-c3-success px-3.5 py-2 text-xs font-bold text-white shadow-lg transition hover:brightness-110 cursor-pointer"
-              >
-                <CheckCircle2 size={16} aria-hidden="true" /> Guardar cuadrante (
-                {draftPolygon.length})
-              </button>
-            )}
-
-            <button
-              type="button"
-              onClick={() => {
-                setIsDrawingMode(!isDrawingMode);
-                setDraftPolygon([]);
-              }}
-              className={cn(
-                'inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-bold text-white shadow-lg transition hover:brightness-110 cursor-pointer',
-                isDrawingMode ? 'bg-c3-danger' : 'bg-c3-navy-800 border border-white/15'
-              )}
-            >
-              {isDrawingMode ? (
-                <>
-                  <X size={16} aria-hidden="true" /> Cancelar dibujo
-                </>
-              ) : (
-                <>
-                  <MapPinned size={16} aria-hidden="true" /> Dibujar cuadrante
-                </>
-              )}
-            </button>
-          </div>
+          />
         )}
 
-        {/* Map Legend */}
-        <div
-          className="absolute bottom-3 left-3 z-[25] flex flex-wrap items-center gap-3 rounded-xl border border-c3-border bg-c3-surface/92 px-3 py-1.5 text-[11px] font-semibold text-c3-text shadow-md backdrop-blur-md"
-          aria-label="Leyenda del mapa táctico"
-        >
-          <span className="inline-flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-full bg-c3-police" /> Policía
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-full bg-c3-health" /> Salud
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-full bg-c3-fire" /> Bomberos
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-full bg-c3-coaction" /> Coacción
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-full bg-c3-accent" /> Ruta/Asignada
-          </span>
-        </div>
+        <MapControlsOverlay
+          isAdmin={isAdmin}
+          clusterPatrols={clusterPatrols}
+          hideOfflinePatrols={hideOfflinePatrols}
+          isDrawingMode={isDrawingMode}
+          draftPointsCount={draftPolygon.length}
+          onCenterDistrict={() => {
+            mapRef.current?.panTo(MAP_CENTER_POSITION);
+            mapRef.current?.setZoom(14);
+          }}
+          onToggleCluster={() => setClusterPatrols(prev => !prev)}
+          onToggleHideOffline={() => setHideOfflinePatrols(prev => !prev)}
+          onUndoPoint={() => setDraftPolygon(prev => prev.slice(0, -1))}
+          onCompletePolygon={onPolygonComplete}
+          onToggleDrawMode={() => {
+            setIsDrawingMode(!isDrawingMode);
+            setDraftPolygon([]);
+          }}
+        />
 
         {(colaOperativa.length > 0 || queueQuery || activeKpiFilter) && (
           <TacticalQueuePanel
@@ -892,57 +700,27 @@ const MapDashboardInner = () => {
         )}
       </div>
 
-      <C3Dialog
+      <CuadranteDialog
         open={cuadranteDialogOpen}
+        cuadranteNombre={cuadranteNombre}
+        savingCuadrante={savingCuadrante}
+        onChangeNombre={setCuadranteNombre}
         onClose={() => {
           if (!savingCuadrante) setCuadranteDialogOpen(false);
         }}
-        title="Guardar cuadrante de patrullaje"
-        maxWidth="420px"
-      >
-        <form onSubmit={handleSaveCuadrante} className="flex flex-col gap-4">
-          <div className="form-group">
-            <label htmlFor="cuadrante-nombre" className="form-label">
-              Nombre del cuadrante
-            </label>
-            <input
-              id="cuadrante-nombre"
-              className="form-input"
-              value={cuadranteNombre}
-              onChange={e => setCuadranteNombre(e.target.value)}
-              placeholder="Ej. Cuadrante Alfa"
-              minLength={3}
-              maxLength={60}
-              required
-              autoFocus
-              disabled={savingCuadrante}
-            />
-          </div>
-          <div className="flex justify-end gap-2">
-            <button
-              type="button"
-              className="btn btn--ghost"
-              onClick={() => setCuadranteDialogOpen(false)}
-              disabled={savingCuadrante}
-            >
-              Cancelar
-            </button>
-            <button
-              type="submit"
-              className="btn btn--primary"
-              disabled={savingCuadrante || cuadranteNombre.trim().length < 3}
-            >
-              {savingCuadrante ? 'Guardando...' : 'Guardar cuadrante'}
-            </button>
-          </div>
-        </form>
-      </C3Dialog>
+        onSubmit={handleSaveCuadrante}
+      />
     </div>
   );
 };
 
-export const MapDashboard = memo(() => (
-  <MapsErrorBoundary>
-    <MapDashboardInner />
-  </MapsErrorBoundary>
-));
+export const MapDashboard = memo(
+  ({ initialIncidenteId = null, onDismissInitialIncidente }: MapDashboardProps) => (
+    <MapsErrorBoundary>
+      <MapDashboardInner
+        initialIncidenteId={initialIncidenteId}
+        onDismissInitialIncidente={onDismissInitialIncidente}
+      />
+    </MapsErrorBoundary>
+  )
+);

@@ -4,9 +4,12 @@ import { Layout } from './components/Layout';
 import { MapPage } from './pages/MapPage';
 import { TablePage } from './pages/TablePage';
 import { PatrullerosPage } from './pages/PatrullerosPage';
+import { UnidadFormPage } from './pages/UnidadFormPage';
 import { UsuariosPage } from './pages/UsuariosPage';
+import { VecinoFormPage } from './pages/VecinoFormPage';
 import { HistorialPage } from './pages/HistorialPage';
 import { OperadoresPage } from './pages/OperadoresPage';
+import { OperadorFormPage } from './pages/OperadorFormPage';
 import { PublicTrackingPage } from './pages/PublicTrackingPage';
 import { MapsErrorBoundary } from './components/MapsErrorBoundary';
 import { ToastProvider } from './components/ToastProvider';
@@ -53,10 +56,42 @@ function App() {
               <Route path="emergencias" element={<TablePage />} />
               <Route path="patrulleros" element={<PatrullerosPage />} />
               <Route
+                path="patrulleros/nueva"
+                element={
+                  <ProtectedRoute allowedRoles={['ADMIN']}>
+                    <UnidadFormPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="patrulleros/:uid/editar"
+                element={
+                  <ProtectedRoute allowedRoles={['ADMIN']}>
+                    <UnidadFormPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
                 path="usuarios"
                 element={
                   <ProtectedRoute allowedRoles={['ADMIN']}>
                     <UsuariosPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="usuarios/nuevo"
+                element={
+                  <ProtectedRoute allowedRoles={['ADMIN']}>
+                    <VecinoFormPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="usuarios/:dni/editar"
+                element={
+                  <ProtectedRoute allowedRoles={['ADMIN']}>
+                    <VecinoFormPage />
                   </ProtectedRoute>
                 }
               />
@@ -66,6 +101,22 @@ function App() {
                 element={
                   <ProtectedRoute allowedRoles={['ADMIN']}>
                     <OperadoresPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="operadores/nuevo"
+                element={
+                  <ProtectedRoute allowedRoles={['ADMIN']}>
+                    <OperadorFormPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="operadores/:uid/editar"
+                element={
+                  <ProtectedRoute allowedRoles={['ADMIN']}>
+                    <OperadorFormPage />
                   </ProtectedRoute>
                 }
               />

@@ -42,6 +42,18 @@ const sampleEmergencias: Emergencia[] = [
     patrullaAsignadaId: null,
     timestampMs: Date.now() - 60_000,
   },
+  {
+    id: 'em-nogps-3',
+    vecinoId: 'vec-3',
+    vecinoNombre: 'Pedro SinGps',
+    latitud: Number.NaN,
+    longitud: Number.NaN,
+    ubicacionDisponible: false,
+    estado: 'PENDIENTE',
+    tipo: 'BOMBEROS',
+    patrullaAsignadaId: null,
+    timestampMs: Date.now() - 30_000,
+  },
 ];
 
 const samplePatrulleros: Patrullero[] = [
@@ -134,5 +146,17 @@ describe('MapDashboard', () => {
 
     expect(screen.getByRole('button', { name: /Maria Diaz/i })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Carlos Ruiz/i })).not.toBeInTheDocument();
+  });
+
+  it('mantiene incidentes sin GPS visibles en cola operativa con enlace Gestionar', () => {
+    render(<MapDashboard />);
+
+    const noGpsCard = screen.getByRole('button', { name: /Pedro SinGps/i });
+    expect(noGpsCard).toHaveTextContent('Sin GPS');
+    fireEvent.click(noGpsCard);
+
+    expect(screen.getByText('Misión Táctica Activa')).toBeInTheDocument();
+    const manageLink = screen.getByRole('link', { name: /Gestionar/i });
+    expect(manageLink).toHaveAttribute('href', '/emergencias?incidente=em-nogps-3');
   });
 });

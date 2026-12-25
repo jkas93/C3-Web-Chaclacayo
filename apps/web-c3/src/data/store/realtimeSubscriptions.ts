@@ -5,7 +5,11 @@ import { database, db } from '../../services/firebase';
 import type { Emergencia } from '../../types/Emergencia';
 import type { Patrullero } from '../../types/Patrullero';
 import type { AlertaOperativa } from '../../types/AlertaOperativa';
-import type { RolOperador } from '../../types/enums';
+import {
+  ESTADOS_EMERGENCIA_ACTIVOS,
+  ESTADOS_EMERGENCIA_TERMINALES,
+  type RolOperador,
+} from '../../types/enums';
 
 export interface DespachoTracking {
   emergenciaId: string;
@@ -40,20 +44,27 @@ interface TrackingPoint {
 }
 
 function mergeEmergencias(
-  firestoreDocs: Emergencia[],
+  activeDocs: Emergencia[],
+  recentDocs: Emergencia[],
   tracking: Record<string, TrackingPoint | undefined>
 ): Emergencia[] {
-  return firestoreDocs.map(e => {
-    const t = tracking[e.id];
-    if (t && Number.isFinite(Number(t.latitud)) && Number.isFinite(Number(t.longitud))) {
-      return {
-        ...e,
-        latitudActual: Number(t.latitud),
-        longitudActual: Number(t.longitud),
-      };
-    }
-    return e;
-  });
+  const byId = new Map<string, Emergencia>();
+  recentDocs.forEach(e => byId.set(e.id, e));
+  activeDocs.forEach(e => byId.set(e.id, e));
+
+  return [...byId.values()]
+    .sort((a, b) => (b.timestampMs || 0) - (a.timestampMs || 0))
+    .map(e => {
+      const t = tracking[e.id];
+      if (t && Number.isFinite(Number(t.latitud)) && Number.isFinite(Number(t.longitud))) {
+        return {
+          ...e,
+          latitudActual: Number(t.latitud),
+          longitudActual: Number(t.longitud),
+        };
+      }
+      return e;
+    });
 }
 
 function mergePatrulleros(
@@ -79,37 +90,123 @@ export function subscribeEmergenciasRealtime(
   onData: (items: Emergencia[]) => void,
   onError: (msg: string | null) => void
 ) {
-  let latestFirestore: Emergencia[] = [];
-  let latestTracking: Record<string, TrackingPoint> = {};
+  let activeFirestore: Emergencia[] = [];
+  let recentFirestore: Emergencia[] = [];
+  const latestTracking: Record<string, TrackingPoint | undefined> = {};
+  const childRtdbUnsubs = new Map<string, () => void>();
+  let disposed = false;
 
-  const q = rol === 'ADMIN'
-    ? query(collection(db, 'emergencias'), orderBy('timestampMs', 'desc'), limit(100))
-    : query(collection(db, 'emergencias'), where('tipo', '==', rol), orderBy('timestampMs', 'desc'), limit(100));
+  const emit = () => {
+    if (disposed) return;
+    onData(mergeEmergencias(activeFirestore, recentFirestore, latestTracking));
+  };
 
-  const unsubFs = onSnapshot(
-    q,
+  // Para operadores sectoriales (POLICIA/SALUD/BOMBEROS), database.rules.json solo
+  // permite leer nodos individuales tracking/emergencias/{emergenciaId} cuyo despacho
+  // coincida con el tipo de servicio, no la raíz tracking/emergencias.
+  const syncPerEmergencyTracking = () => {
+    if (rol === 'ADMIN') return;
+    const activeIds = new Set(
+      activeFirestore
+        .filter(e => !ESTADOS_EMERGENCIA_TERMINALES.includes(e.estado))
+        .map(e => e.id)
+    );
+
+    childRtdbUnsubs.forEach((unsub, id) => {
+      if (!activeIds.has(id)) {
+        unsub();
+        childRtdbUnsubs.delete(id);
+        delete latestTracking[id];
+      }
+    });
+
+    activeIds.forEach(id => {
+      if (childRtdbUnsubs.has(id)) return;
+      const unsub = onValue(
+        ref(database, `tracking/emergencias/${id}`),
+        snapshot => {
+          const val = snapshot.val() as TrackingPoint | null;
+          if (val) {
+            latestTracking[id] = val;
+          } else {
+            delete latestTracking[id];
+          }
+          emit();
+        },
+        () => {
+          // Nodo aun sin tracking o sin contexto de despacho; no bloquear la consola.
+        }
+      );
+      childRtdbUnsubs.set(id, unsub);
+    });
+  };
+
+  const activeQuery =
+    rol === 'ADMIN'
+      ? query(
+          collection(db, 'emergencias'),
+          where('estado', 'in', [...ESTADOS_EMERGENCIA_ACTIVOS])
+        )
+      : query(
+          collection(db, 'emergencias'),
+          where('tipo', '==', rol),
+          where('estado', 'in', [...ESTADOS_EMERGENCIA_ACTIVOS])
+        );
+
+  const recentQuery =
+    rol === 'ADMIN'
+      ? query(collection(db, 'emergencias'), orderBy('timestampMs', 'desc'), limit(100))
+      : query(
+          collection(db, 'emergencias'),
+          where('tipo', '==', rol),
+          orderBy('timestampMs', 'desc'),
+          limit(100)
+        );
+
+  const unsubActiveFs = onSnapshot(
+    activeQuery,
     snapshot => {
-      latestFirestore = snapshot.docs.map(d => ({ id: d.id, ...d.data() } as Emergencia));
-      onData(mergeEmergencias(latestFirestore, latestTracking));
+      activeFirestore = snapshot.docs.map(d => ({ id: d.id, ...d.data() } as Emergencia));
+      syncPerEmergencyTracking();
+      emit();
+      onError(null);
+    },
+    () => onError('No se pudieron sincronizar las emergencias activas.')
+  );
+
+  const unsubRecentFs = onSnapshot(
+    recentQuery,
+    snapshot => {
+      recentFirestore = snapshot.docs.map(d => ({ id: d.id, ...d.data() } as Emergencia));
+      emit();
       onError(null);
     },
     () => onError('No se pudieron sincronizar las emergencias.')
   );
 
-  const unsubRtdb = onValue(
-    ref(database, 'tracking/emergencias'),
-    snapshot => {
-      latestTracking = (snapshot.val() as Record<string, TrackingPoint>) || {};
-      if (latestFirestore.length > 0) {
-        onData(mergeEmergencias(latestFirestore, latestTracking));
-      }
-    },
-    () => onError('No se pudo conectar al seguimiento en vivo de emergencias.')
-  );
+  let unsubAdminRtdb: (() => void) | null = null;
+  if (rol === 'ADMIN') {
+    unsubAdminRtdb = onValue(
+      ref(database, 'tracking/emergencias'),
+      snapshot => {
+        const val = (snapshot.val() as Record<string, TrackingPoint>) || {};
+        Object.keys(latestTracking).forEach(k => delete latestTracking[k]);
+        Object.assign(latestTracking, val);
+        if (activeFirestore.length > 0 || recentFirestore.length > 0) {
+          emit();
+        }
+      },
+      () => onError('No se pudo conectar al seguimiento en vivo de emergencias.')
+    );
+  }
 
   return () => {
-    unsubFs();
-    unsubRtdb();
+    disposed = true;
+    unsubActiveFs();
+    unsubRecentFs();
+    if (unsubAdminRtdb) unsubAdminRtdb();
+    childRtdbUnsubs.forEach(unsub => unsub());
+    childRtdbUnsubs.clear();
   };
 }
 
@@ -121,9 +218,10 @@ export function subscribePatrullerosRealtime(
   let latestFirestore: Patrullero[] = [];
   let latestTracking: Record<string, TrackingPoint> = {};
 
-  const q = rol === 'ADMIN'
-    ? query(collection(db, 'patrulleros'))
-    : query(collection(db, 'patrulleros'), where('tipoServicio', '==', rol));
+  const q =
+    rol === 'ADMIN'
+      ? query(collection(db, 'patrulleros'))
+      : query(collection(db, 'patrulleros'), where('tipoServicio', '==', rol));
 
   const unsubFs = onSnapshot(
     q,

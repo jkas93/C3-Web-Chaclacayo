@@ -12,6 +12,12 @@ vi.mock('../../context/AuthContext', () => ({
 describe('LoginPage', () => {
   beforeEach(() => {
     loginMock.mockReset();
+    delete document.documentElement.dataset.theme;
+    try {
+      localStorage.removeItem('c3_theme_mode');
+    } catch {
+      // ignore storage errors
+    }
   });
 
   it('envía las credenciales al flujo autenticado', async () => {
@@ -54,5 +60,23 @@ describe('LoginPage', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Credenciales inválidas. Solo personal autorizado.',
     );
+  });
+
+  it('permite alternar Sala Nocturna y Sala Diurna antes de iniciar sesión', async () => {
+    const user = userEvent.setup();
+    render(<LoginPage />);
+
+    const toggle = screen.getByRole('button', { name: 'Activar Sala Nocturna' });
+    expect(toggle).toHaveAttribute('aria-pressed', 'false');
+
+    await user.click(toggle);
+    expect(document.documentElement.dataset.theme).toBe('dark');
+    expect(screen.getByRole('button', { name: 'Cambiar a Sala Diurna' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Cambiar a Sala Diurna' }));
+    expect(document.documentElement.dataset.theme).toBe('light');
   });
 });

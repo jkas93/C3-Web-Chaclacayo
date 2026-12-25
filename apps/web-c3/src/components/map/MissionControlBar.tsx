@@ -1,6 +1,7 @@
-import { Activity, CarFront, Clock3, Navigation, X } from 'lucide-react';
+import { Activity, ArrowUpRight, CarFront, Clock3, Navigation, X } from 'lucide-react';
 import type { Emergencia } from '../../types/Emergencia';
 import type { Patrullero } from '../../types/Patrullero';
+import { SafeRouterLink } from '../ui';
 
 interface MissionControlBarProps {
   emergencia: Emergencia;
@@ -97,15 +98,24 @@ export const MissionControlBar = ({
         )}
       </div>
 
-      <button
-        type="button"
-        onClick={onClose}
-        className="inline-flex items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-bold text-white transition hover:bg-white/20 cursor-pointer"
-        aria-label="Cerrar panel de misión"
-      >
-        <X size={16} aria-hidden="true" />
-        <span>Cerrar panel</span>
-      </button>
+      <div className="flex flex-wrap items-center gap-2">
+        <SafeRouterLink
+          to={`/emergencias?incidente=${encodeURIComponent(emergencia.id)}`}
+          className="inline-flex items-center gap-1.5 rounded-xl border border-c3-accent/40 bg-c3-accent/20 px-3 py-1.5 text-xs font-bold text-white no-underline transition hover:bg-c3-accent/30"
+        >
+          <span>Gestionar</span>
+          <ArrowUpRight size={15} aria-hidden="true" />
+        </SafeRouterLink>
+        <button
+          type="button"
+          onClick={onClose}
+          className="inline-flex items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-bold text-white transition hover:bg-white/20 cursor-pointer"
+          aria-label="Cerrar panel de misión"
+        >
+          <X size={16} aria-hidden="true" />
+          <span>Cerrar panel</span>
+        </button>
+      </div>
     </div>
   );
 };

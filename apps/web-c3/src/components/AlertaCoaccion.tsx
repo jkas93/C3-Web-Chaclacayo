@@ -47,14 +47,14 @@ function playAlertSound(isCoaccion = false): () => void {
   }
 }
 
-export const AlertaCoaccion = () => {
+export const AlertaCoaccion = ({ playSound = false }: { playSound?: boolean }) => {
   const soundPlayedRef = useRef(false);
 
   useEffect(() => {
-    if (soundPlayedRef.current) return;
+    if (!playSound || soundPlayedRef.current) return;
     soundPlayedRef.current = true;
     return playAlertSound(true);
-  }, []);
+  }, [playSound]);
 
   return (
     <div

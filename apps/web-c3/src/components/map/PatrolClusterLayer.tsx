@@ -59,6 +59,7 @@ export const PatrolClusterLayer = ({
       const isActive = p.estado !== EstadoPatrullero.FUERA_DE_SERVICIO;
       const iconData = getUnidadIcon(p.tipoServicio, isActive, false);
       const container = document.createElement('div');
+      container.style.transform = 'translate(0, 50%)';
       container.style.cursor = 'pointer';
       container.replaceChildren(renderSafeFragment(iconData.htmlContent));
 

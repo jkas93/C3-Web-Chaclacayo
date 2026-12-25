@@ -1,4 +1,5 @@
 import { type ReactNode } from 'react';
+import { Loader2, Lock, LogOut, ShieldOff } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { LoginPage } from '../pages/LoginPage';
 
@@ -16,17 +17,12 @@ export const ProtectedRoute = ({ children, allowedRoles }: ProtectedRouteProps) 
         role="status"
         aria-live="polite"
         aria-label="Verificando acceso al sistema"
-        style={{
-          height: '100vh',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          background: 'var(--c3-primary, #0B2046)',
-          color: 'white',
-          fontSize: '1.2rem'
-        }}
+        className="flex h-screen flex-col items-center justify-center gap-3 bg-c3-navy-900 text-white"
       >
-        <span>Verificando acceso...</span>
+        <Loader2 size={28} className="animate-spin text-c3-cyan" aria-hidden="true" />
+        <span className="text-sm font-semibold tracking-wide text-slate-200">
+          Verificando acceso...
+        </span>
       </div>
     );
   }
@@ -35,47 +31,28 @@ export const ProtectedRoute = ({ children, allowedRoles }: ProtectedRouteProps) 
     return <LoginPage />;
   }
 
-  // M7: Verificar que el usuario sea operador C3 autorizado
   if (!isOperator) {
     return (
       <div
         role="alert"
         aria-label="Acceso denegado"
-        style={{
-          height: '100vh',
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          justifyContent: 'center',
-          background: 'linear-gradient(135deg, var(--c3-primary, #0B2046) 0%, var(--c3-primary-light, #1a3a6a) 100%)',
-          color: 'white',
-          textAlign: 'center',
-          padding: '2rem',
-          gap: '1rem'
-        }}
+        className="flex h-screen flex-col items-center justify-center gap-4 bg-gradient-to-br from-c3-navy-900 to-c3-navy-700 p-8 text-center text-white"
       >
-        <div style={{ fontSize: '4rem' }} aria-hidden="true">⛔</div>
-        <h1 style={{ margin: 0, fontSize: '1.8rem' }}>Acceso Denegado</h1>
-        <p style={{ color: '#ccc', maxWidth: '400px' }}>
-          Su cuenta no tiene permisos de operador C3.
-          Contacte al administrador del sistema para solicitar acceso.
+        <div className="grid h-16 w-16 place-items-center rounded-2xl border border-rose-400/35 bg-rose-500/15 text-rose-300">
+          <ShieldOff size={32} aria-hidden="true" />
+        </div>
+        <h1 className="m-0 text-2xl font-extrabold tracking-tight">Acceso Denegado</h1>
+        <p className="m-0 max-w-md text-sm text-slate-300">
+          Su cuenta no tiene permisos de operador C3. Contacte al administrador del sistema para
+          solicitar acceso.
         </p>
         <button
           id="denied-logout-button"
+          type="button"
           onClick={logout}
-          className="btn"
-          style={{
-            marginTop: '1rem',
-            padding: '12px 32px',
-            background: 'transparent',
-            color: 'white',
-            border: '2px solid white',
-            borderRadius: '6px',
-            fontSize: '1rem',
-            cursor: 'pointer',
-            fontWeight: 'bold'
-          }}
+          className="mt-2 inline-flex items-center gap-2 rounded-xl border border-white/30 bg-white/10 px-6 py-2.5 text-sm font-bold text-white transition hover:bg-white/20 cursor-pointer"
         >
+          <LogOut size={16} aria-hidden="true" />
           Cerrar Sesión
         </button>
       </div>
@@ -87,39 +64,22 @@ export const ProtectedRoute = ({ children, allowedRoles }: ProtectedRouteProps) 
       <div
         role="alert"
         aria-label="Acceso restringido"
-        style={{
-          height: '100vh',
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          justifyContent: 'center',
-          background: 'linear-gradient(135deg, var(--c3-primary, #0B2046) 0%, var(--c3-primary-light, #1a3a6a) 100%)',
-          color: 'white',
-          textAlign: 'center',
-          padding: '2rem',
-          gap: '1rem'
-        }}
+        className="flex h-screen flex-col items-center justify-center gap-4 bg-gradient-to-br from-c3-navy-900 to-c3-navy-700 p-8 text-center text-white"
       >
-        <div style={{ fontSize: '4rem' }} aria-hidden="true">🔒</div>
-        <h1 style={{ margin: 0, fontSize: '1.8rem' }}>Acceso Restringido</h1>
-        <p style={{ color: '#ccc', maxWidth: '420px' }}>
-          Su rol actual ({rol ?? 'sin rol asignado'}) no tiene autorización para esta sección ({allowedRoles.join(', ')}).
+        <div className="grid h-16 w-16 place-items-center rounded-2xl border border-amber-400/35 bg-amber-500/15 text-amber-300">
+          <Lock size={30} aria-hidden="true" />
+        </div>
+        <h1 className="m-0 text-2xl font-extrabold tracking-tight">Acceso Restringido</h1>
+        <p className="m-0 max-w-md text-sm text-slate-300">
+          Su rol actual ({rol ?? 'sin rol asignado'}) no tiene autorización para esta sección (
+          {allowedRoles.join(', ')}).
         </p>
         <button
           type="button"
           onClick={logout}
-          className="btn"
-          style={{
-            marginTop: '0.5rem',
-            padding: '10px 24px',
-            background: 'transparent',
-            color: 'white',
-            border: '2px solid white',
-            borderRadius: '6px',
-            cursor: 'pointer',
-            fontWeight: 'bold'
-          }}
+          className="mt-2 inline-flex items-center gap-2 rounded-xl border border-white/30 bg-white/10 px-6 py-2.5 text-sm font-bold text-white transition hover:bg-white/20 cursor-pointer"
         >
+          <LogOut size={16} aria-hidden="true" />
           Cerrar Sesión
         </button>
       </div>

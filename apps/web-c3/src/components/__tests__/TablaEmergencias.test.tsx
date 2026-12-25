@@ -1,6 +1,6 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { TablaEmergencias } from '../TablaEmergencias';
 import type { Emergencia } from '../../types/Emergencia';
 
@@ -56,8 +56,13 @@ const sampleEmergencias: Emergencia[] = [
     prioridad: 'P1',
     tipo: 'POLICIA',
     audioUrl: 'javascript:alert(1)',
+    evidenciasAudioUrls: [
+      'https://storage.googleapis.com/c3-audio/clip1.ogg',
+      'https://storage.googleapis.com/c3-audio/clip2.ogg',
+    ],
     patrullaAsignadaId: 'unit-1',
     timestampMs: 1_700_000_100_000,
+    motivoCierre: 'Atendido en zona sin novedad',
   },
   {
     id: 'em-active-coac',
@@ -84,6 +89,14 @@ vi.mock('../../hooks/useEmergencias', () => ({
 }));
 
 describe('TablaEmergencias', () => {
+  beforeEach(() => {
+    try {
+      localStorage.removeItem('c3_view_incidentes');
+    } catch {
+      // ignore
+    }
+  });
+
   it('bloquea URLs inseguras, no resalta P1 resueltas y permite buscar por vecinoId', async () => {
     const user = userEvent.setup();
     render(<TablaEmergencias />);
@@ -99,7 +112,9 @@ describe('TablaEmergencias', () => {
 
     const resolvedP1Row = rows[2];
     expect(resolvedP1Row).not.toHaveClass('row--coaccion');
-    expect(within(resolvedP1Row).queryByRole('link', { name: 'Escuchar audio del incidente' })).toBeNull();
+    const clipLinks = within(resolvedP1Row).getAllByRole('link', { name: /Escuchar audio/i });
+    expect(clipLinks).toHaveLength(2);
+    expect(clipLinks[0]).toHaveAttribute('href', 'https://storage.googleapis.com/c3-audio/clip1.ogg');
 
     await user.click(screen.getByRole('button', { name: 'Abrir lista' }));
     const option = await screen.findByRole('option', { name: /Luis Gomez/i });
@@ -109,5 +124,47 @@ describe('TablaEmergencias', () => {
       expect(within(table).getByText('Luis Gomez')).toBeInTheDocument();
       expect(within(table).queryByText('Ana Perez')).toBeNull();
     });
+
+    // Escribir encima tras seleccionar en combobox reemplaza la búsqueda previa
+    const searchInput = screen.getByPlaceholderText('Buscar vecino, DNI o ID...');
+    await user.clear(searchInput);
+    await user.type(searchInput, 'Ana');
+    await waitFor(() => {
+      expect(within(table).getByText('Ana Perez')).toBeInTheDocument();
+      expect(within(table).queryByText('Luis Gomez')).toBeNull();
+    });
+  });
+
+  it('abre automáticamente el detalle desde ?incidente= y enlaza a Ver en Mapa', async () => {
+    render(<TablaEmergencias initialIncidenteId="em-active-coac" />);
+
+    expect(await screen.findByText('Trazabilidad SLA')).toBeInTheDocument();
+    const mapLink = screen.getByRole('link', { name: /Ver en Mapa/i });
+    expect(mapLink).toHaveAttribute('href', '/?incidente=em-active-coac');
+  });
+
+  it('permite filtrar por cola, cambiar a vista tarjetas y abrir ficha lateral del incidente', async () => {
+    const user = userEvent.setup();
+    render(<TablaEmergencias />);
+
+    // Filtrar por pestaña Cerradas
+    await user.click(screen.getByRole('tab', { name: /Cerradas/i }));
+    expect(screen.getByText('Ana Perez')).toBeInTheDocument();
+    expect(screen.queryByText('Luis Gomez')).not.toBeInTheDocument();
+
+    // Volver a Todas
+    await user.click(screen.getByRole('tab', { name: /Todas/i }));
+    expect(screen.getByText('Luis Gomez')).toBeInTheDocument();
+
+    // Cambiar a vista en tarjetas
+    await user.click(screen.getByRole('button', { name: 'Vista en tarjetas' }));
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+    expect(screen.getByText('Luis Gomez')).toBeInTheDocument();
+
+    // Abrir ficha lateral (drawer)
+    const detailButtons = screen.getAllByRole('button', { name: /Detalle/i });
+    await user.click(detailButtons[1]);
+    expect(await screen.findByText('Trazabilidad SLA')).toBeInTheDocument();
+    expect(screen.getByText('Atendido en zona sin novedad')).toBeInTheDocument();
   });
 });

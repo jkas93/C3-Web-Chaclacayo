@@ -148,9 +148,16 @@ export const TacticalQueuePanel = ({
                         {assignedPatrol ? assignedPatrol.nombre : 'Sin unidad'}
                       </span>
                     </span>
-                    <span className="c3-tabular shrink-0 font-mono text-[11px] text-c3-text-muted">
-                      {Math.max(0, Math.floor((now - e.timestampMs) / 60000))} min
-                    </span>
+                    <div className="flex shrink-0 items-center gap-1.5">
+                      {(!Number.isFinite(e.latitud) || !Number.isFinite(e.longitud)) && (
+                        <span className="rounded bg-c3-warning-bg px-1.5 py-0.5 text-[10px] font-bold text-amber-800 dark:text-amber-200">
+                          Sin GPS
+                        </span>
+                      )}
+                      <span className="c3-tabular font-mono text-[11px] text-c3-text-muted">
+                        {Math.max(0, Math.floor((now - e.timestampMs) / 60000))} min
+                      </span>
+                    </div>
                   </div>
                 </button>
               );

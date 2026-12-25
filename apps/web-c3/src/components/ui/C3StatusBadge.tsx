@@ -28,16 +28,10 @@ export const C3StatusBadge = ({
       } as CSSProperties
     }
   >
-    {icon ? (
+    {icon && (
       <span className="inline-flex shrink-0 items-center" aria-hidden="true">
         {icon}
       </span>
-    ) : (
-      <span
-        className="h-1.5 w-1.5 shrink-0 rounded-full"
-        style={{ backgroundColor: color }}
-        aria-hidden="true"
-      />
     )}
     <span>{label}</span>
   </span>

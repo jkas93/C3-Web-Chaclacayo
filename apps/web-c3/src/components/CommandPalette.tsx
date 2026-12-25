@@ -14,6 +14,7 @@ import {
   Search,
   Siren,
   Navigation,
+  PlusCircle,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useEmergencias } from '../hooks/useEmergencias';
@@ -133,15 +134,17 @@ export const CommandPalette = ({
                       {activePatrols.length} activas
                     </span>
                   </Command.Item>
-                  <Command.Item
-                    key="nav-usuarios"
-                    value="vecinos ciudadanos usuarios"
-                    onSelect={() => runAndClose(() => navigate('/usuarios'))}
-                    className="flex cursor-pointer items-center gap-3 rounded-xl px-3 py-2 text-sm text-c3-text data-[selected=true]:bg-c3-accent-soft/70"
-                  >
-                    <Users size={16} className="text-c3-health" aria-hidden="true" />
-                    <span className="flex-1 font-medium">Vecinos Registrados</span>
-                  </Command.Item>
+                  {rol === 'ADMIN' && (
+                    <Command.Item
+                      key="nav-usuarios"
+                      value="vecinos ciudadanos usuarios"
+                      onSelect={() => runAndClose(() => navigate('/usuarios'))}
+                      className="flex cursor-pointer items-center gap-3 rounded-xl px-3 py-2 text-sm text-c3-text data-[selected=true]:bg-c3-accent-soft/70"
+                    >
+                      <Users size={16} className="text-c3-health" aria-hidden="true" />
+                      <span className="flex-1 font-medium">Vecinos Registrados</span>
+                    </Command.Item>
+                  )}
                   <Command.Item
                     key="nav-historial"
                     value="historial reportes analitica sla"
@@ -176,7 +179,11 @@ export const CommandPalette = ({
                         <Command.Item
                           key={e.id}
                           value={`emergencia ${e.id} ${e.tipo} ${e.vecinoNombre ?? ''} ${e.estado}`}
-                          onSelect={() => runAndClose(() => navigate('/emergencias'))}
+                          onSelect={() =>
+                            runAndClose(() =>
+                              navigate(`/emergencias?incidente=${encodeURIComponent(e.id)}`)
+                            )
+                          }
                           className="flex cursor-pointer items-center gap-3 rounded-xl px-3 py-2 text-sm text-c3-text data-[selected=true]:bg-c3-accent-soft/70"
                         >
                           <Siren
@@ -206,9 +213,13 @@ export const CommandPalette = ({
                   >
                     {activePatrols.map(p => (
                       <Command.Item
-                        key={p.id}
+                        key={p.uid || p.id || p.nombre}
                         value={`unidad ${p.unidad ?? ''} ${p.nombre} ${p.placa ?? ''} ${p.tipoServicio}`}
-                        onSelect={() => runAndClose(() => navigate('/patrulleros'))}
+                        onSelect={() =>
+                          runAndClose(() =>
+                            navigate(`/patrulleros?unidad=${encodeURIComponent(p.uid || p.id || '')}`)
+                          )
+                        }
                         className="flex cursor-pointer items-center gap-3 rounded-xl px-3 py-2 text-sm text-c3-text data-[selected=true]:bg-c3-accent-soft/70"
                       >
                         <Navigation size={15} className="text-c3-accent" aria-hidden="true" />
@@ -228,6 +239,39 @@ export const CommandPalette = ({
                   heading="Acciones rápidas"
                   className="mt-1 border-t border-c3-border pt-1 [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-1.5 [&_[cmdk-group-heading]]:text-[11px] [&_[cmdk-group-heading]]:font-bold [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-wider [&_[cmdk-group-heading]]:text-c3-text-muted"
                 >
+                  {rol === 'ADMIN' && (
+                    <Command.Item
+                      key="action-new-unidad"
+                      value="crear nueva unidad movil patrullero"
+                      onSelect={() => runAndClose(() => navigate('/patrulleros/nueva'))}
+                      className="flex cursor-pointer items-center gap-3 rounded-xl px-3 py-2 text-sm text-c3-text data-[selected=true]:bg-c3-accent-soft/70"
+                    >
+                      <PlusCircle size={16} className="text-c3-police" aria-hidden="true" />
+                      <span className="font-medium">Nueva Unidad Móvil</span>
+                    </Command.Item>
+                  )}
+                  {rol === 'ADMIN' && (
+                    <Command.Item
+                      key="action-new-vecino"
+                      value="registrar nuevo vecino ciudadano"
+                      onSelect={() => runAndClose(() => navigate('/usuarios/nuevo'))}
+                      className="flex cursor-pointer items-center gap-3 rounded-xl px-3 py-2 text-sm text-c3-text data-[selected=true]:bg-c3-accent-soft/70"
+                    >
+                      <PlusCircle size={16} className="text-c3-health" aria-hidden="true" />
+                      <span className="font-medium">Registrar Nuevo Vecino</span>
+                    </Command.Item>
+                  )}
+                  {rol === 'ADMIN' && (
+                    <Command.Item
+                      key="action-new-operador"
+                      value="crear nuevo operador c3 usuario consola"
+                      onSelect={() => runAndClose(() => navigate('/operadores/nuevo'))}
+                      className="flex cursor-pointer items-center gap-3 rounded-xl px-3 py-2 text-sm text-c3-text data-[selected=true]:bg-c3-accent-soft/70"
+                    >
+                      <PlusCircle size={16} className="text-c3-coaction" aria-hidden="true" />
+                      <span className="font-medium">Nuevo Operador C3</span>
+                    </Command.Item>
+                  )}
                   <Command.Item
                     key="action-toggle-theme"
                     value="tema sala nocturna oscuro claro"

@@ -1,6 +1,7 @@
+import { useState } from 'react';
 import { Outlet, Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { useEffect, useState } from 'react';
+import { useThemeMode } from '../hooks/useThemeMode';
 import { EmergencyAlertOverlay } from './EmergencyAlertOverlay';
 import { ESTADOS_EMERGENCIA_SIN_UNIDAD, SERVICIO_CONFIG } from '../types/enums';
 import { useEmergencias } from '../hooks/useEmergencias';
@@ -43,9 +44,20 @@ const ROUTE_TITLES: Record<string, string> = {
   '/': 'Mapa Táctico en Vivo',
   '/emergencias': 'Consola de Incidentes',
   '/patrulleros': 'Unidades Móviles',
+  '/patrulleros/nueva': 'Nueva Unidad Móvil',
   '/usuarios': 'Vecinos Registrados',
+  '/usuarios/nuevo': 'Registrar Nuevo Vecino',
   '/historial': 'Historial y Analítica SLA',
   '/operadores': 'Gestión de Operadores',
+  '/operadores/nuevo': 'Nuevo Operador C3',
+};
+
+const getRouteTitle = (pathname: string): string => {
+  if (ROUTE_TITLES[pathname]) return ROUTE_TITLES[pathname];
+  if (/^\/patrulleros\/[^/]+\/editar$/.test(pathname)) return 'Editar Unidad Móvil';
+  if (/^\/usuarios\/[^/]+\/editar$/.test(pathname)) return 'Editar Vecino';
+  if (/^\/operadores\/[^/]+\/editar$/.test(pathname)) return 'Editar Operador C3';
+  return 'Centro de Control';
 };
 
 const GROUP_ORDER: NavGroupName[] = ['Principal', 'Gestión Operativa', 'Administración'];
@@ -68,22 +80,7 @@ export const Layout = () => {
       return false;
     }
   });
-  const [isDarkRoom, setIsDarkRoom] = useState<boolean>(() => {
-    try {
-      return localStorage.getItem('c3_theme_mode') === 'dark';
-    } catch {
-      return false;
-    }
-  });
-
-  useEffect(() => {
-    document.documentElement.dataset.theme = isDarkRoom ? 'dark' : 'light';
-    try {
-      localStorage.setItem('c3_theme_mode', isDarkRoom ? 'dark' : 'light');
-    } catch {
-      // ignore storage errors
-    }
-  }, [isDarkRoom]);
+  const { isDarkRoom, theme, toggleTheme } = useThemeMode();
 
   const toggleSidebarCollapse = () => {
     setHoveredTooltip(null);
@@ -178,13 +175,13 @@ export const Layout = () => {
     items: navItems.filter(item => item.group === groupName),
   })).filter(g => g.items.length > 0);
 
-  const currentTitle = ROUTE_TITLES[location.pathname] ?? 'Centro de Control';
+  const currentTitle = getRouteTitle(location.pathname);
 
   const userMenuItems = [
     {
       label: isDarkRoom ? 'Cambiar a Modo Claro' : 'Activar Sala Nocturna',
       icon: isDarkRoom ? <Sun size={15} /> : <Moon size={15} />,
-      onClick: () => setIsDarkRoom(prev => !prev),
+      onClick: toggleTheme,
     },
     {
       label: 'Cerrar Sesión',
@@ -256,7 +253,6 @@ export const Layout = () => {
           )}
         >
           <span className="flex items-center gap-1.5 text-slate-200 font-medium">
-            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
             Operación 24/7
           </span>
           <span className="font-semibold text-sky-200 bg-white/10 px-2 py-0.5 rounded-md text-[10.5px]">
@@ -374,7 +370,7 @@ export const Layout = () => {
                         </span>
                       </div>
 
-                      {item.count != null && item.count > 0 ? (
+                      {item.count != null && item.count > 0 && (
                         <span
                           className={cn(
                             'c3-tabular inline-flex min-w-[20px] items-center justify-center rounded-full bg-rose-500 px-1.5 py-0.5 text-[10.5px] font-extrabold text-white shadow-xs',
@@ -384,11 +380,6 @@ export const Layout = () => {
                         >
                           {item.count}
                         </span>
-                      ) : (
-                        isActive &&
-                        !collapsed && (
-                          <span className="w-1.5 h-1.5 rounded-full bg-sky-200 shrink-0" />
-                        )
                       )}
                     </Link>
                   );
@@ -454,7 +445,7 @@ export const Layout = () => {
           <div className="lg:hidden space-y-1.5">
             <button
               type="button"
-              onClick={() => setIsDarkRoom(prev => !prev)}
+              onClick={toggleTheme}
               className="w-full flex items-center justify-center gap-2 px-3 py-2 text-xs font-semibold text-slate-200 hover:text-white hover:bg-white/10 rounded-xl transition-colors cursor-pointer"
             >
               {isDarkRoom ? <Sun size={15} /> : <Moon size={15} />}
@@ -596,7 +587,7 @@ export const Layout = () => {
 
             <button
               type="button"
-              onClick={() => setIsDarkRoom(prev => !prev)}
+              onClick={toggleTheme}
               aria-pressed={isDarkRoom}
               title={isDarkRoom ? 'Cambiar a modo claro' : 'Activar Sala Nocturna'}
               className="inline-flex items-center gap-1.5 rounded-full border border-c3-border bg-c3-surface px-3 py-1.5 text-xs font-semibold text-c3-text-secondary transition hover:bg-c3-surface-subtle hover:text-c3-text cursor-pointer"
@@ -654,8 +645,8 @@ export const Layout = () => {
       <CommandPalette
         open={paletteOpen}
         onOpenChange={setPaletteOpen}
-        theme={isDarkRoom ? 'dark' : 'light'}
-        onToggleTheme={() => setIsDarkRoom(prev => !prev)}
+        theme={theme}
+        onToggleTheme={toggleTheme}
       />
     </div>
   );

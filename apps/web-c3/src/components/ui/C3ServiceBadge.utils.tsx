@@ -34,20 +34,6 @@ export function getEstadoColor(estado: string): string {
   }
 }
 
-export function getEstadoBadgeClass(estado: string): string {
-  switch (estado) {
-    case 'PENDIENTE':            return 'badge badge--pendiente';
-    case 'PENDIENTE_SIN_UNIDAD': return 'badge badge--sin-unidad';
-    case 'DESPACHADA':           return 'badge badge--despachada';
-    case 'EN_SITIO':             return 'badge badge--en-sitio';
-    case 'RESUELTA':             return 'badge badge--resuelta';
-    case 'COACCION':             return 'badge badge--coaccion';
-    case 'ESCALADA':             return 'badge badge--escalada';
-    case 'CANCELADA':            return 'badge badge--cancelada';
-    default:                     return 'badge';
-  }
-}
-
 /** Formatea segundos de SLA: <60s -> "30s", >=60s -> "7m 05s". */
 export function formatDurationSeconds(seconds: number): string {
   if (!Number.isFinite(seconds) || seconds <= 0) return '—';

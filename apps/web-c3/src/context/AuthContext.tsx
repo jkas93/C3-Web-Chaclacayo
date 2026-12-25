@@ -99,8 +99,12 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   const login = async (email: string, password: string) => {
     const credential = await signInWithEmailAndPassword(auth, email, password);
-    await httpsCallable(functions, 'sincronizarClaimsSesion')();
-    await credential.user.getIdToken(true);
+    try {
+      await httpsCallable(functions, 'sincronizarClaimsSesion')();
+      await credential.user.getIdToken(true);
+    } catch {
+      // onAuthStateChanged reintenta la sincronización si el endpoint falla transitoriamente.
+    }
   };
 
   const logout = async () => {

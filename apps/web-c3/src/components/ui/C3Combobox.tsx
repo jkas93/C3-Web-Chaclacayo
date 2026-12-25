@@ -89,7 +89,7 @@ export const C3Combobox = ({
               const nextQuery = e.target.value;
               setQuery(nextQuery);
               onQueryChange?.(nextQuery);
-              if (nextQuery === '') onChange('');
+              if (value !== '') onChange('');
             }}
             placeholder={placeholder}
             autoComplete="off"

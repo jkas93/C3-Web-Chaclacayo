@@ -23,11 +23,21 @@ export const CustomAdvancedMarker = ({ position, iconData, zIndex, onClick, anim
   const markerRef = useRef<google.maps.marker.AdvancedMarkerElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const initialPositionRef = useRef(position);
+  const initialHtmlRef = useRef(iconData.htmlContent);
+  const initialZIndexRef = useRef(zIndex);
   const onClickRef = useRef(onClick);
 
   useEffect(() => {
     onClickRef.current = onClick;
   }, [onClick]);
+
+  useEffect(() => {
+    initialHtmlRef.current = iconData.htmlContent;
+  }, [iconData.htmlContent]);
+
+  useEffect(() => {
+    initialZIndexRef.current = zIndex;
+  }, [zIndex]);
 
   const currentPosRef = useRef<google.maps.LatLngLiteral>(position);
   const targetPosRef = useRef<google.maps.LatLngLiteral>(position);
@@ -60,7 +70,7 @@ export const CustomAdvancedMarker = ({ position, iconData, zIndex, onClick, anim
     const container = document.createElement('div');
     container.style.transform = 'translate(0, 50%)';
     container.style.cursor = onClickRef.current ? 'pointer' : 'default';
-    container.replaceChildren(renderSafeMarkerFragment(iconData.htmlContent));
+    container.replaceChildren(renderSafeMarkerFragment(initialHtmlRef.current));
     containerRef.current = container;
     currentPosRef.current = initialPositionRef.current;
     targetPosRef.current = initialPositionRef.current;
@@ -71,7 +81,7 @@ export const CustomAdvancedMarker = ({ position, iconData, zIndex, onClick, anim
         map,
         position: currentPosRef.current,
         content: container,
-        zIndex,
+        zIndex: initialZIndexRef.current,
       });
       markerRef.current = marker;
       listener = marker.addListener('gmp-click', () => {
@@ -90,7 +100,6 @@ export const CustomAdvancedMarker = ({ position, iconData, zIndex, onClick, anim
       }
       containerRef.current = null;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [map]);
 
   // Interpolación suave al cambiar posición

@@ -3,7 +3,7 @@
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 /* ================================================================
-   Web-C3 Design System — ICM 360 Inspired Navy & Clean Slate Tokens
+   Web-C3 Design System — Sincronizado con @c3/contracts/palette.json
    ================================================================ */
 
 @theme inline {
@@ -17,6 +17,7 @@
   --color-c3-primary-hover: var(--c3-primary-hover);
   --color-c3-accent: var(--c3-accent);
   --color-c3-accent-soft: var(--c3-accent-soft);
+  --color-c3-cyan: var(--c3-cyan);
 
   --color-c3-bg: var(--c3-bg);
   --color-c3-bg-secondary: var(--c3-bg-secondary);
@@ -45,53 +46,53 @@
   --color-c3-fire: var(--c3-service-fire);
 }
 
-/* --- CSS Custom Properties (Aligned with icm360 Navy/Action Blue Palette) --- */
 :root {
-  --c3-navy-900: #081a33;
-  --c3-navy-800: #0b2341;
-  --c3-navy-700: #153457;
-  --c3-primary: #0b2341;
-  --c3-primary-light: #153457;
-  --c3-primary-hover: #124c88;
-  --c3-accent: #1860a8;
-  --c3-accent-soft: #f0f7ff;
+  --c3-navy-900: #081a35;
+  --c3-navy-800: #0b2046;
+  --c3-navy-700: #173a67;
+  --c3-primary: #0b2046;
+  --c3-primary-light: #173a67;
+  --c3-primary-hover: #144885;
+  --c3-accent: #1b5daa;
+  --c3-accent-soft: #e6f0fb;
+  --c3-cyan: #18c7e8;
 
-  /* Status Colors */
-  --c3-danger: #dc2626;
+  /* Status Colors (alineados a palette.json) */
+  --c3-danger: #d92d3c;
   --c3-danger-dark: #b91c1c;
   --c3-danger-bg: #fef2f2;
   --c3-danger-text: #be123c;
   --c3-warning: #d97706;
   --c3-warning-dark: #b45309;
   --c3-warning-bg: #fffbeb;
-  --c3-success: #16a34a;
+  --c3-success: #1f8a5b;
   --c3-success-bg: #f0fdf4;
-  --c3-info: #1860a8;
-  --c3-coaction: #7c3aed;
-  --c3-coaction-dark: #5b21b6;
-  --c3-coaction-bg: #f5f3ff;
+  --c3-info: #1b5daa;
+  --c3-coaction: #7a3db8;
+  --c3-coaction-dark: #4c1d95;
+  --c3-coaction-bg: #f4ecfc;
 
-  --c3-service-police: #1860a8;
-  --c3-service-health: #0d9488;
-  --c3-service-fire: #ea580c;
+  --c3-service-police: #1b5daa;
+  --c3-service-health: #0f8b8d;
+  --c3-service-fire: #e56a1c;
 
-  --c3-state-pending: #dc2626;
+  --c3-state-pending: #d92d3c;
   --c3-state-en-route: #d97706;
   --c3-state-en-sitio: #0284c7;
   --c3-state-escalada: #b45309;
-  --c3-state-success: #16a34a;
+  --c3-state-success: #1f8a5b;
   --c3-state-cancelled: #64748b;
 
-  /* Clean Neutrals */
-  --c3-bg: #f8fafc;
-  --c3-bg-secondary: #f1f5f9;
+  /* Clean Neutrals (alineados a palette.json) */
+  --c3-bg: #f4f7fa;
+  --c3-bg-secondary: #eef2f7;
   --c3-surface: #ffffff;
   --c3-surface-subtle: #f8fafc;
-  --c3-border: #e2e8f0;
+  --c3-border: #dce4ec;
   --c3-border-strong: #cbd5e1;
-  --c3-text: #0f172a;
+  --c3-text: #152033;
   --c3-text-secondary: #475569;
-  --c3-text-muted: #64748b;
+  --c3-text-muted: #5d6b7c;
   --c3-text-disabled: #94a3b8;
   --c3-input-bg: #ffffff;
   --c3-table-stripe: #fafbfd;
@@ -142,25 +143,26 @@
 /* Sala Nocturna mode — crisp slate dark mode */
 html[data-theme='dark'] {
   color-scheme: dark;
-  --c3-bg: #081220;
-  --c3-bg-secondary: #0d1a2e;
-  --c3-surface: #101e33;
-  --c3-surface-subtle: #15253f;
-  --c3-border: #223552;
-  --c3-border-strong: #324b70;
+  --c3-bg: #07111f;
+  --c3-bg-secondary: #0b182b;
+  --c3-surface: #0e1d31;
+  --c3-surface-subtle: #14263d;
+  --c3-border: #29405b;
+  --c3-border-strong: #375375;
   --c3-text: #f1f5f9;
   --c3-text-secondary: #cbd5e1;
-  --c3-text-muted: #94a3b8;
+  --c3-text-muted: #a8b6c7;
   --c3-accent: #38bdf8;
   --c3-accent-soft: rgba(56, 189, 248, 0.14);
-  --c3-input-bg: #15253f;
-  --c3-table-stripe: #122138;
-  --c3-table-hover: #1a2d4c;
-  --c3-danger-bg: rgba(220, 38, 38, 0.16);
+  --c3-info: #38bdf8;
+  --c3-input-bg: #14263d;
+  --c3-table-stripe: #112238;
+  --c3-table-hover: #19304d;
+  --c3-danger-bg: rgba(217, 45, 60, 0.18);
   --c3-danger-text: #fca5a5;
-  --c3-warning-bg: rgba(217, 119, 6, 0.16);
-  --c3-success-bg: rgba(22, 163, 74, 0.16);
-  --c3-coaction-bg: rgba(124, 58, 237, 0.2);
+  --c3-warning-bg: rgba(217, 119, 6, 0.18);
+  --c3-success-bg: rgba(31, 138, 91, 0.18);
+  --c3-coaction-bg: rgba(122, 61, 184, 0.22);
   --c3-shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.3);
   --c3-shadow-md: 0 6px 18px rgba(0, 0, 0, 0.4);
   --c3-shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.55);
@@ -179,7 +181,6 @@ html[data-theme='dark'] {
   display: none;
 }
 
-/* --- Reset & Base (layered so Tailwind utilities always win) --- */
 @layer base {
   *,
   *::before,

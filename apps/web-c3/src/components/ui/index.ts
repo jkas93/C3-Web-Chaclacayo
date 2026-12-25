@@ -14,9 +14,13 @@ export type { C3ComboboxOption } from './C3Combobox';
 export { C3MetricCard } from './C3MetricCard';
 export { C3StatusBadge } from './C3StatusBadge';
 export { C3ServiceBadge } from './C3ServiceBadge';
+export { C3ViewToggle } from './C3ViewToggle';
+export type { C3ViewMode } from './C3ViewToggle';
+export { C3Pagination } from './C3Pagination';
+export { C3DetailDrawer } from './C3DetailDrawer';
+export { SafeRouterLink } from './SafeRouterLink';
 export {
   getEstadoColor,
-  getEstadoBadgeClass,
   getServiceCssColor,
   renderServiceIcon,
   formatDurationSeconds,
