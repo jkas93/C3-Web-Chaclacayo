@@ -2,55 +2,113 @@ package com.chaclacayo.vecino.ui.estado
 
 import android.content.Intent
 import android.net.Uri
-import android.os.Handler
-import android.os.Looper
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.TextUnit
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.DirectionsCar
-import androidx.compose.material.icons.filled.Email
-import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.LocationOn
-import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material.icons.filled.Schedule
-import androidx.compose.material.icons.filled.SupportAgent
-import androidx.compose.material.icons.filled.Verified
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material.icons.outlined.DarkMode
+import androidx.compose.material.icons.outlined.LightMode
+import androidx.compose.material.icons.outlined.MyLocation
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.chaclacayo.c3.core.map.AnimatedVehicleMarker
+import com.chaclacayo.c3.core.map.VectorBitmapDescriptor
+import com.chaclacayo.vecino.ui.theme.AlertRed
+import com.chaclacayo.vecino.ui.theme.BgApp
+import com.chaclacayo.vecino.ui.theme.BorderColor
+import com.chaclacayo.vecino.ui.theme.BorderStrong
+import com.chaclacayo.vecino.ui.theme.BrandInkOnPrimary
+import com.chaclacayo.vecino.ui.theme.BrandPrimary
+import com.chaclacayo.vecino.ui.theme.C3Border
+import com.chaclacayo.vecino.ui.theme.C3Elevation
+import com.chaclacayo.vecino.ui.theme.C3Shapes
+import com.chaclacayo.vecino.ui.theme.C3TabularNumberStyle
+import com.chaclacayo.vecino.ui.theme.CoactionViolet
+import com.chaclacayo.vecino.ui.theme.ServiceFire
+import com.chaclacayo.vecino.ui.theme.StateCancelled
+import com.chaclacayo.vecino.ui.theme.StateEscalated
+import com.chaclacayo.vecino.ui.theme.StateOnSite
+import com.chaclacayo.vecino.ui.theme.SuccessGreen
+import com.chaclacayo.vecino.ui.theme.SuccessGreenSoft
+import com.chaclacayo.vecino.ui.theme.SurfaceCard
+import com.chaclacayo.vecino.ui.theme.SurfaceSubtle
+import com.chaclacayo.vecino.ui.theme.TextMuted
+import com.chaclacayo.vecino.ui.theme.TextPrimary
+import com.chaclacayo.vecino.ui.theme.TextSecondary
+import com.chaclacayo.vecino.ui.theme.VecinoMapStyle
+import com.chaclacayo.vecino.ui.theme.WarningOrange
+import com.chaclacayo.vecino.ui.theme.resolveVecinoServiceMeta
 import com.google.android.gms.maps.CameraUpdateFactory
 import com.google.android.gms.maps.model.BitmapDescriptorFactory
 import com.google.android.gms.maps.model.CameraPosition
 import com.google.android.gms.maps.model.LatLng
 import com.google.android.gms.maps.model.LatLngBounds
 import com.google.maps.android.compose.GoogleMap
+import com.google.maps.android.compose.MapProperties
 import com.google.maps.android.compose.MapUiSettings
 import com.google.maps.android.compose.Marker
 import com.google.maps.android.compose.MarkerState
 import com.google.maps.android.compose.Polyline
 import com.google.maps.android.compose.rememberCameraPositionState
-import com.chaclacayo.vecino.ui.theme.*
 
 @Composable
 fun EstadoEmergenciaScreen(
     emergenciaId: String,
+    onBack: () -> Unit = {},
     viewModel: EstadoEmergenciaViewModel = hiltViewModel()
 ) {
     LaunchedEffect(emergenciaId) {
@@ -84,43 +142,31 @@ fun EstadoEmergenciaScreen(
     val patrullaPlaca = uiState.patrullaPlaca
     val patrullaTelefono = uiState.patrullaTelefono
 
-    val context = androidx.compose.ui.platform.LocalContext.current
+    val context = LocalContext.current
 
-    val typeName = when(tipo) {
-        "BOMBEROS" -> "Una unidad de bomberos"
-        "SALUD" -> "Una ambulancia"
-        else -> "Un oficial"
+    val typeName = when (tipo) {
+        "BOMBEROS" -> "Unidad de bomberos"
+        "SALUD" -> "Ambulancia SAMU"
+        else -> "Unidad Serenazgo"
     }
 
     val (statusColor, statusText) = when {
-        esCoaccion && estado == "DESPACHADA" ->
-            CoactionViolet to "Asistencia prioritaria en camino"
-        estado == "PENDIENTE_SIN_UNIDAD" ->
-            WarningOrange to "Servicio notificado · sin unidad disponible"
-        estado == "ESCALADA" -> CoactionViolet to "Caso escalado a central de apoyo"
-        estado == "PENDIENTE" -> AlertRed to "Buscando unidad disponible"
-        estado == "DESPACHADA" -> PoliceGradientStart to "$typeName en camino"
-        estado == "EN_LUGAR" || estado == "EN_SITIO" -> PoliceGradientStart to "$typeName en tu ubicación"
-        estado == "RESUELTA" -> SuccessGreen to "Atención finalizada"
-        estado == "CANCELADA" -> TextSecondary to "Atención cancelada"
+        esCoaccion && estado == "DESPACHADA" -> CoactionViolet to "Asistencia prioritaria en camino"
+        estado == "PENDIENTE_SIN_UNIDAD" -> WarningOrange to "Servicio notificado · buscando unidad"
+        estado == "ESCALADA" -> StateEscalated to "Caso escalado a apoyo externo"
+        estado == "PENDIENTE" -> AlertRed to "Alerta recibida"
+        estado == "DESPACHADA" -> SuccessGreen to "$typeName en camino"
+        estado == "EN_LUGAR" || estado == "EN_SITIO" -> StateOnSite to "$typeName en el lugar"
+        estado == "RESUELTA" -> SuccessGreen to "Incidente resuelto"
+        estado == "CANCELADA" -> StateCancelled to "Alerta cancelada"
         estado == "COACCION" -> CoactionViolet to "Alerta prioritaria activa"
         else -> TextSecondary to estado.replace('_', ' ').lowercase().replaceFirstChar { it.uppercase() }
     }
-    val statusIcon = when {
-        esCoaccion -> Icons.Default.SupportAgent
-        else -> when (estado) {
-        "DESPACHADA" -> Icons.Default.DirectionsCar
-        "EN_LUGAR", "EN_SITIO" -> Icons.Default.LocationOn
-        "RESUELTA" -> Icons.Default.Verified
-        "ESCALADA" -> Icons.Default.SupportAgent
-        else -> Icons.Default.Schedule
-        }
-    }
 
     val cameraPositionState = rememberCameraPositionState()
+    var recenter by remember { mutableIntStateOf(0) }
+    var isNightMap by remember { mutableStateOf(false) }
 
-    // Control dinámico de la cámara del mapa
-    var recenter by remember { mutableStateOf(0) }
     LaunchedEffect(emergenciaId, patrullaId, emergenciaLat != null, patrullaLat != null, recenter) {
         val eLat = emergenciaLat
         val eLng = emergenciaLng
@@ -129,9 +175,7 @@ fun EstadoEmergenciaScreen(
 
         if (eLat != null && eLng != null) {
             val isZero = eLat == 0.0 && eLng == 0.0
-            
             if (pLat != null && pLng != null) {
-                // Enfocar ambos puntos o solo patrullero
                 try {
                     if (isZero) {
                         cameraPositionState.animate(
@@ -146,18 +190,16 @@ fun EstadoEmergenciaScreen(
                             CameraUpdateFactory.newLatLngBounds(bounds, 150)
                         )
                     }
-                } catch (e: Exception) {
+                } catch (_: Exception) {
                     cameraPositionState.animate(
                         CameraUpdateFactory.newLatLngZoom(LatLng(pLat, pLng), 16f)
                     )
                 }
             } else {
                 distanciaMts = null
-                // Solo enfocar la emergencia si no hay patrulla, a menos que sea 0.0
                 if (!isZero) {
                     cameraPositionState.position = CameraPosition.fromLatLngZoom(LatLng(eLat, eLng), 16f)
                 } else {
-                    // Centro de Chaclacayo por defecto si no hay GPS
                     cameraPositionState.position = CameraPosition.fromLatLngZoom(LatLng(-11.9765, -76.7725), 13f)
                 }
             }
@@ -165,142 +207,240 @@ fun EstadoEmergenciaScreen(
     }
 
     var isFullScreenMap by remember { mutableStateOf(false) }
+    val mapProperties = remember(isNightMap) {
+        MapProperties(
+            mapStyleOptions = if (isNightMap) VecinoMapStyle.darkNight() else VecinoMapStyle.warmDaylight()
+        )
+    }
 
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(BackgroundLight)
+            .background(BgApp)
     ) {
-        // --- SECCIÓN DEL MAPA (Fullscreen Z-Index 0) ---
         if (emergenciaLat != null && emergenciaLng != null) {
             GoogleMap(
                 modifier = Modifier.fillMaxSize(),
                 cameraPositionState = cameraPositionState,
+                properties = mapProperties,
                 uiSettings = MapUiSettings(
                     zoomControlsEnabled = false,
                     compassEnabled = false,
                     myLocationButtonEnabled = false
                 )
             ) {
-                // Marcador de la Emergencia
                 if (emergenciaLat != 0.0 && emergenciaLng != 0.0) {
                     Marker(
-                        state = MarkerState(position = LatLng(emergenciaLat!!, emergenciaLng!!)),
-                        title = "Mi Ubicación",
+                        state = MarkerState(position = LatLng(emergenciaLat, emergenciaLng)),
+                        title = "Mi ubicación",
                         icon = BitmapDescriptorFactory.defaultMarker(BitmapDescriptorFactory.HUE_RED)
                     )
                 }
-                
-                // Marcador del Patrullero
+
                 if (patrullaLat != null && patrullaLng != null && positionUnit == patrullaId && activeTracking) {
-                    val patrolContext = androidx.compose.ui.platform.LocalContext.current
-                    val patrolIcon = remember(patrolContext, tipo) {
-                        val iconRes = when(tipo) {
-                            "BOMBEROS" -> com.chaclacayo.vecino.R.drawable.bomberos
-                            "SALUD" -> com.chaclacayo.vecino.R.drawable.ambulancia
-                            else -> com.chaclacayo.vecino.R.drawable.patrulla_v3
-                        }
-                        val bitmap = android.graphics.BitmapFactory.decodeResource(patrolContext.resources, iconRes)
-                        val aspectRatio = bitmap.width.toFloat() / bitmap.height.toFloat()
-                        val targetHeight = 140
-                        val targetWidth = (targetHeight * aspectRatio).toInt()
-                        val scaled = android.graphics.Bitmap.createScaledBitmap(bitmap, targetWidth, targetHeight, false)
-                        BitmapDescriptorFactory.fromBitmap(scaled)
+                    val patrolContext = LocalContext.current
+                    val serviceMeta = resolveVecinoServiceMeta(tipo)
+                    val patrolIcon = remember(patrolContext, serviceMeta.vehicleRes) {
+                        VectorBitmapDescriptor.fromDrawable(patrolContext, serviceMeta.vehicleRes, sizeDp = 44)
                     }
-                    key(positionUnit) { AnimatedVehicleMarker(
-                        position = LatLng(patrullaLat!!, patrullaLng!!),
-                        timestamp = positionTime,
-                        heading = heading,
-                        route = routePoints,
-                        fresh = positionFresh,
-                        iconOffset = if (tipo == "SALUD" || tipo == "BOMBEROS") 0f else 180f,
-                        title = "Unidad Asignada",
-                        icon = patrolIcon
-                    ) }
+                    key(positionUnit) {
+                        AnimatedVehicleMarker(
+                            position = LatLng(patrullaLat, patrullaLng),
+                            timestamp = positionTime,
+                            heading = heading,
+                            route = routePoints,
+                            fresh = positionFresh,
+                            iconOffset = 0f,
+                            title = patrullaNombre ?: "Unidad asignada",
+                            icon = patrolIcon
+                        )
+                    }
                 }
                 if (routePoints.isNotEmpty() && positionUnit == patrullaId && activeTracking) {
                     Polyline(
                         points = routePoints,
-                        color = PrimaryBlue,
+                        color = BrandPrimary,
                         width = 12f
                     )
                 }
             }
         } else {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(color = com.chaclacayo.vecino.ui.theme.PrimaryBlue)
+                CircularProgressIndicator(color = BrandPrimary)
             }
         }
 
-        // Burbuja de estado flotante (Top Center)
-        if (!isFullScreenMap && emergenciaLat != null) {
-            Box(
+        // Top Bar flotante: botón regresar + píldora de estado
+        if (!isFullScreenMap) {
+            Row(
                 modifier = Modifier
-                    .padding(top = 40.dp)
-                    .align(Alignment.TopCenter)
-                    .background(White.copy(alpha = 0.94f), RoundedCornerShape(24.dp))
-                    .border(1.dp, statusColor.copy(alpha = 0.25f), RoundedCornerShape(24.dp))
-                    .padding(horizontal = 16.dp, vertical = 10.dp)
+                    .fillMaxWidth()
+                    .statusBarsPadding()
+                    .padding(top = 10.dp, start = 12.dp, end = 12.dp)
+                    .align(Alignment.TopCenter),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(statusIcon, contentDescription = null, tint = statusColor, modifier = Modifier.size(20.dp))
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = statusText,
-                        color = statusColor,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 14.sp
-                    )
+                Surface(
+                    onClick = onBack,
+                    shape = C3Shapes.Control,
+                    color = SurfaceCard.copy(alpha = 0.96f),
+                    border = BorderStroke(C3Border.Strong, BorderStrong),
+                    shadowElevation = C3Elevation.Float,
+                    modifier = Modifier.size(44.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = "Volver a inicio",
+                            tint = TextPrimary,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
+
+                if (emergenciaLat != null) {
+                    Surface(
+                        shape = C3Shapes.Control,
+                        color = SurfaceCard.copy(alpha = 0.96f),
+                        border = BorderStroke(C3Border.Strong, BorderStrong),
+                        shadowElevation = C3Elevation.Float
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 13.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(7.dp)
+                                    .background(statusColor, CircleShape)
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                text = statusText,
+                                color = TextPrimary,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 12.5.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            if (patrullaId != null && activeTracking && positionFresh) {
+                                Spacer(Modifier.width(6.dp))
+                                Text(
+                                    text = "Hace ${positionAge.coerceAtLeast(0) / 1000} s",
+                                    color = TextMuted,
+                                    fontSize = 10.5.sp,
+                                    style = C3TabularNumberStyle
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }
 
-        Column(Modifier.align(Alignment.TopEnd).padding(top = 100.dp, end = 12.dp), horizontalAlignment = Alignment.End) {
-            if (patrullaId != null && activeTracking) {
-                Surface(color = White.copy(alpha = 0.96f), shape = RoundedCornerShape(12.dp)) {
+        // FABs laterales de mapa (Centrar + Día/Noche)
+        Column(
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .statusBarsPadding()
+                .padding(top = 66.dp, end = 12.dp),
+            horizontalAlignment = Alignment.End,
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            if (patrullaId != null && activeTracking && (!connected || trackingDenied || !positionFresh)) {
+                Surface(
+                    color = SurfaceCard.copy(alpha = 0.96f),
+                    shape = C3Shapes.Small,
+                    border = BorderStroke(C3Border.Subtle, BorderColor),
+                    shadowElevation = C3Elevation.Card
+                ) {
                     Text(
-                        when {
-                            !connected -> "Sin conexión · última posición conocida"
+                        text = when {
+                            !connected -> "Sin conexión · última posición"
                             trackingDenied -> "Reconectando seguimiento…"
-                            positionFresh -> "Ubicación actualizada hace ${positionAge.coerceAtLeast(0) / 1000} s"
-                            positionTime == 0L -> "Esperando señal GPS de la unidad"
-                            else -> "Señal atrasada · última posición conocida"
-                        }, Modifier.padding(10.dp), color = if (positionFresh) PrimaryBlue else WarningOrange,
-                        fontSize = 12.sp
+                            positionTime == 0L -> "Esperando GPS unidad"
+                            else -> "Señal atrasada"
+                        },
+                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
+                        color = WarningOrange,
+                        fontSize = 10.5.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        style = C3TabularNumberStyle
                     )
                 }
             }
-            FilledTonalButton(onClick = { recenter++ }) { Text("Centrar mapa") }
+
+            Surface(
+                onClick = { recenter++ },
+                shape = C3Shapes.Control,
+                color = SurfaceCard.copy(alpha = 0.96f),
+                border = BorderStroke(C3Border.Strong, BorderStrong),
+                shadowElevation = C3Elevation.Float,
+                modifier = Modifier.size(44.dp)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = Icons.Outlined.MyLocation,
+                        contentDescription = "Centrar mapa",
+                        tint = TextPrimary,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+            }
+
+            Surface(
+                onClick = { isNightMap = !isNightMap },
+                shape = C3Shapes.Control,
+                color = if (isNightMap) BrandPrimary else SurfaceCard.copy(alpha = 0.96f),
+                border = BorderStroke(C3Border.Strong, if (isNightMap) Color(0x73FBBF24) else BorderStrong),
+                shadowElevation = C3Elevation.Float,
+                modifier = Modifier.size(44.dp)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = if (isNightMap) Icons.Outlined.LightMode else Icons.Outlined.DarkMode,
+                        contentDescription = if (isNightMap) "Cambiar a mapa diurno" else "Cambiar a mapa nocturno",
+                        tint = if (isNightMap) Color(0xFFFBBF24) else TextPrimary,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+            }
         }
 
-        // Botón para salir del modo pantalla completa
-        androidx.compose.animation.AnimatedVisibility(
+        // Botón salir de pantalla completa
+        AnimatedVisibility(
             visible = isFullScreenMap,
-            enter = androidx.compose.animation.fadeIn(),
-            exit = androidx.compose.animation.fadeOut(),
+            enter = fadeIn(),
+            exit = fadeOut(),
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .padding(bottom = 32.dp)
+                .navigationBarsPadding()
+                .padding(horizontal = 16.dp, vertical = 20.dp)
         ) {
             Button(
                 onClick = { isFullScreenMap = false },
-                colors = ButtonDefaults.buttonColors(containerColor = PrimaryBlue),
-                shape = CircleShape
+                colors = ButtonDefaults.buttonColors(containerColor = BrandPrimary, contentColor = BrandInkOnPrimary),
+                shape = C3Shapes.Control,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(50.dp)
             ) {
-                Text("Volver a detalles", fontWeight = FontWeight.Bold)
+                Text("Mostrar panel de seguimiento", fontWeight = FontWeight.SemiBold)
             }
         }
 
-        // --- SECCIÓN DE INFORMACIÓN (Bottom Card) ---
-        androidx.compose.animation.AnimatedVisibility(
+        // Panel inferior de seguimiento
+        AnimatedVisibility(
             visible = !isFullScreenMap,
-            enter = androidx.compose.animation.slideInVertically(initialOffsetY = { it }) + androidx.compose.animation.fadeIn(),
-            exit = androidx.compose.animation.slideOutVertically(targetOffsetY = { it }) + androidx.compose.animation.fadeOut(),
+            enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
+            exit = slideOutVertically(targetOffsetY = { it }) + fadeOut(),
             modifier = Modifier.align(Alignment.BottomCenter)
         ) {
             TarjetaEstadoEmergencia(
                 estado = estado,
                 tipo = tipo,
+                tieneAudio = tieneAudio,
                 distanciaMts = if (positionFresh) distanciaMts else null,
                 etaMinutos = if (positionFresh && rutaDisponible) etaMinutos else null,
                 progresoPct = if (positionFresh && rutaDisponible) progresoPct else null,
@@ -308,6 +448,11 @@ fun EstadoEmergenciaScreen(
                 patrullaNombre = patrullaNombre,
                 patrullaId = patrullaId,
                 patrullaPlaca = patrullaPlaca,
+                patrullaTelefono = patrullaTelefono,
+                onCallPatrulla = { tel ->
+                    context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$tel")))
+                },
+                onBackHome = onBack,
                 onVerRutaClick = { isFullScreenMap = true }
             )
         }
@@ -318,6 +463,7 @@ fun EstadoEmergenciaScreen(
 fun TarjetaEstadoEmergencia(
     estado: String,
     tipo: String,
+    tieneAudio: Boolean = false,
     distanciaMts: Float?,
     etaMinutos: Int?,
     progresoPct: Int?,
@@ -325,266 +471,300 @@ fun TarjetaEstadoEmergencia(
     patrullaNombre: String?,
     patrullaId: String?,
     patrullaPlaca: String?,
+    patrullaTelefono: String? = null,
+    onCallPatrulla: (String) -> Unit = {},
+    onBackHome: () -> Unit = {},
     onVerRutaClick: () -> Unit
 ) {
+    val esTerminal = estado in listOf("RESUELTA", "CANCELADA")
+    val activeStep = when (estado) {
+        "PENDIENTE", "PENDIENTE_SIN_UNIDAD", "ESCALADA", "COACCION" -> 0
+        "DESPACHADA" -> 1
+        "EN_LUGAR", "EN_SITIO" -> 2
+        "RESUELTA" -> 3
+        else -> -1
+    }
+
     Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(16.dp)
-            .padding(bottom = 8.dp)
-            .clickable(
-                interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
-                indication = null
-            ) {},
-        shape = C3Shapes.Panel,
-        color = White.copy(alpha = 0.96f),
-        border = androidx.compose.foundation.BorderStroke(1.dp, BorderColor),
-        shadowElevation = 6.dp
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+        color = SurfaceCard,
+        border = BorderStroke(C3Border.Subtle, BorderColor),
+        shadowElevation = C3Elevation.Panel
     ) {
         Column(
-            modifier = Modifier.padding(20.dp)
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(horizontal = 18.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(11.dp)
         ) {
-            if (estado == "PENDIENTE") {
-                LinearProgressIndicator(modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp), color = PrimaryBlue)
-                Text(text = "Buscando unidad disponible", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
-                Text(text = "La central ya recibió tu alerta.", fontSize = 13.sp, color = TextSecondary)
-                Spacer(modifier = Modifier.height(16.dp))
-            } else {
-                // --- TOP SECTION: Texts & Progress ---
-                Column(modifier = Modifier.fillMaxWidth()) {
-                    Text(
-                        text = "C3 CHACLACAYO · SEGUIMIENTO",
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = TextSecondary,
-                        maxLines = 1,
-                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
-                    )
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        text = when (estado) {
-                            "DESPACHADA" -> "Unidad en camino"
-                            "EN_LUGAR", "EN_SITIO" -> "Unidad en tu ubicación"
-                            "RESUELTA" -> "Atención finalizada"
-                            "PENDIENTE_SIN_UNIDAD" -> "Alerta recibida"
-                            "ESCALADA" -> "Central de apoyo notificada"
-                            else -> "Seguimiento de alerta"
-                        },
-                        fontSize = 22.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = PrimaryBlue,
-                        maxLines = 1,
-                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
-                    )
-                    Spacer(modifier = Modifier.height(1.dp))
-                    
-                    if (estado == "RESUELTA") {
-                        Text(
-                            text = "Atención finalizada con éxito",
-                            fontSize = 20.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = Color(0xFF4CAF50), // Verde de éxito
-                            maxLines = 1,
-                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
-                        )
-                        Spacer(modifier = Modifier.height(2.dp))
-                        Text(
-                            text = "El oficial ha reportado la novedad.",
-                            fontSize = 12.sp,
-                            color = TextSecondary,
-                            lineHeight = 16.sp,
-                            maxLines = 1,
-                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
-                        )
-                    } else if (estado == "EN_LUGAR" || estado == "EN_SITIO") {
-                        Text(
-                            text = "La unidad llegó al destino",
-                            fontSize = 20.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = PoliceGradientStart,
-                            maxLines = 1,
-                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
-                        )
-                        Spacer(modifier = Modifier.height(2.dp))
-                        Text(
-                            text = "El oficial se encuentra en su ubicación.",
-                            fontSize = 12.sp,
-                            color = TextSecondary,
-                            lineHeight = 16.sp,
-                            maxLines = 1,
-                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
-                        )
-                    } else if (estado == "PENDIENTE_SIN_UNIDAD" || estado == "ESCALADA") {
-                        Text(
-                            text = if (estado == "ESCALADA") "Caso escalado" else "Sin unidad disponible por el momento",
-                            fontSize = 18.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = if (estado == "ESCALADA") CoactionViolet else WarningOrange
-                        )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = if (estado == "ESCALADA")
-                                "La central de apoyo ya fue notificada. Mantén el teléfono disponible."
-                            else
-                                "Tu alerta continúa activa y la central está buscando una unidad.",
-                            fontSize = 13.sp,
-                            color = TextSecondary,
-                            lineHeight = 18.sp
-                        )
-                    } else {
-                        Text(
-                            text = etaMinutos?.let { "Llega en aprox. ${it.coerceAtLeast(1)} min" }
-                                ?: "Calculando tiempo de llegada…",
-                            fontSize = 22.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = FireGradientStart,
-                            maxLines = 1,
-                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
-                        )
-                        Spacer(modifier = Modifier.height(2.dp))
-                        
-                        val typeName = when(tipo) {
-                            "BOMBEROS" -> "Una unidad de bomberos"
-                            "SALUD" -> "Una ambulancia"
-                            else -> "Un oficial"
+            Box(
+                modifier = Modifier
+                    .align(Alignment.CenterHorizontally)
+                    .width(36.dp)
+                    .height(4.dp)
+                    .clip(C3Shapes.Pill)
+                    .background(Color(0xFFD1D5DB))
+            )
+
+            if (activeStep >= 0) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    listOf("Recibida", "En camino", "En sitio", "Resuelta").forEachIndexed { idx, stepLabel ->
+                        val isDone = idx < activeStep || estado == "RESUELTA"
+                        val isCurrent = idx == activeStep && estado != "RESUELTA"
+                        val barColor = when {
+                            isDone -> SuccessGreen
+                            isCurrent && (estado == "PENDIENTE_SIN_UNIDAD" || estado == "ESCALADA") -> WarningOrange
+                            isCurrent -> BrandPrimary
+                            else -> SurfaceSubtle
                         }
-                        Text(
-                            text = if (rutaDisponible)
-                                "$typeName se aproxima por la ruta vial mostrada."
-                            else
-                                "Esperando una ruta vial actualizada para $typeName.",
-                            fontSize = 12.sp, // Mejor legibilidad
-                            color = TextSecondary,
-                            lineHeight = 16.sp,
-                            maxLines = 1,
-                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
-                        )
-                        
-                        Spacer(modifier = Modifier.height(16.dp)) // Más respiro debajo del texto
-                        
-                        // --- Progress Bar ---
-                        Column(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalAlignment = Alignment.CenterHorizontally
-                        ) {
-                            val percent = progresoPct?.coerceIn(0, 99)
-                            Text(
-                                percent?.let { "$it% del trayecto" } ?: "Sincronizando recorrido…",
-                                fontSize = 16.sp,
-                                fontWeight = FontWeight.ExtraBold,
-                                color = PoliceGradientStart
+                        Column(modifier = Modifier.weight(1f)) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(4.dp)
+                                    .clip(C3Shapes.Pill)
+                                    .background(barColor)
                             )
-                            Spacer(modifier = Modifier.height(1.dp))
-                            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                                // Icono del Auto (Círculo Azul)
-                                Box(
-                                    modifier = Modifier
-                                        .size(25.dp)
-                                        .clip(CircleShape)
-                                        .background(PoliceGradientStart),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(Icons.Default.DirectionsCar, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
-                                }
-                                
-                                // Barra de progreso con gradiente
-                                Box(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .height(8.dp)
-                                        .clip(CircleShape)
-                                        .background(Color(0xFFE5E7EB)) // Gris claro de fondo
-                                ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxHeight()
-                                            .fillMaxWidth(fraction = (percent ?: 0) / 100f)
-                                            .clip(CircleShape)
-                                            .background(
-                                                brush = androidx.compose.ui.graphics.Brush.horizontalGradient(
-                                                    colors = listOf(PoliceGradientStart, C3Cyan)
-                                                )
-                                            )
-                                    )
-                                }
-                                
-                                // Icono de Pin (Círculo Naranja/Rojo)
-                                Box(
-                                    modifier = Modifier
-                                        .size(25.dp)
-                                        .clip(CircleShape)
-                                        .background(AlertRed),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(Icons.Default.LocationOn, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
-                                }
-                            }
-                            
-                            Spacer(modifier = Modifier.height(6.dp)) // Más respiro debajo de los iconos
-                            
-                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Text("Unidad", fontSize = 11.sp, color = TextSecondary, maxLines = 1)
-                                Text("Mi ubicación", fontSize = 11.sp, color = TextSecondary, maxLines = 1)
-                            }
+                            Spacer(Modifier.height(4.dp))
+                            Text(
+                                text = stepLabel,
+                                fontSize = 10.5.sp,
+                                fontWeight = if (isDone || isCurrent) FontWeight.SemiBold else FontWeight.Normal,
+                                color = if (isDone || isCurrent) TextPrimary else TextMuted,
+                                maxLines = 1
+                            )
                         }
                     }
                 }
-                
-                Spacer(modifier = Modifier.height(12.dp))
-                Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(BorderColor))
-                Spacer(modifier = Modifier.height(12.dp))
-                
+            }
+
+            if (estado == "PENDIENTE") {
+                LinearProgressIndicator(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(C3Shapes.Pill),
+                    color = BrandPrimary,
+                    trackColor = SurfaceSubtle
+                )
+                Column {
+                    Text(
+                        text = "Buscando unidad disponible",
+                        fontSize = 17.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = TextPrimary
+                    )
+                    Text(
+                        text = "Central C3 ya recibió tu alerta y está asignando la unidad más cercana.",
+                        fontSize = 12.5.sp,
+                        color = TextSecondary
+                    )
+                }
+                if (tieneAudio) AudioBackupPill()
+            } else {
                 Column(modifier = Modifier.fillMaxWidth()) {
-                    if (patrullaId != null || patrullaNombre != null || patrullaPlaca != null) {
-                        Text("UNIDAD ASIGNADA", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = TextSecondary)
-                        Spacer(modifier = Modifier.height(12.dp))
-                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                            Box(
-                                modifier = Modifier.size(52.dp).clip(RoundedCornerShape(12.dp)).background(C3CyanSoft),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(Icons.Default.Person, contentDescription = null, tint = PrimaryBlue, modifier = Modifier.size(28.dp))
+                    Text(
+                        text = when (estado) {
+                            "RESUELTA" -> "Atención finalizada con éxito"
+                            "CANCELADA" -> "Alerta cancelada"
+                            "EN_LUGAR", "EN_SITIO" -> "La unidad llegó al punto de tu alerta"
+                            "PENDIENTE_SIN_UNIDAD" -> "Unidades locales ocupadas · apoyo notificado"
+                            "ESCALADA" -> "Caso escalado a apoyo externo"
+                            else -> {
+                                val distLabel = distanciaMts?.let { meters ->
+                                    if (meters >= 1000f) String.format(java.util.Locale.US, " · %.1f km", meters / 1000f)
+                                    else " · ${meters.toInt()} m"
+                                }.orEmpty()
+                                (etaMinutos?.let { "Llega en aprox. ${it.coerceAtLeast(1)} min" }
+                                    ?: "Calculando tiempo de llegada…") + distLabel
                             }
-                            Spacer(modifier = Modifier.width(12.dp))
+                        },
+                        fontSize = 17.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = when (estado) {
+                            "RESUELTA" -> SuccessGreen
+                            "EN_LUGAR", "EN_SITIO" -> StateOnSite
+                            "CANCELADA" -> StateCancelled
+                            "PENDIENTE_SIN_UNIDAD", "ESCALADA" -> WarningOrange
+                            else -> TextPrimary
+                        },
+                        style = if (estado == "DESPACHADA") C3TabularNumberStyle else androidx.compose.material3.LocalTextStyle.current,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+
+                    if (estado == "DESPACHADA") {
+                        Spacer(Modifier.height(6.dp))
+                        val percent = progresoPct?.coerceIn(0, 99)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(6.dp)
+                                    .clip(C3Shapes.Pill)
+                                    .background(SurfaceSubtle)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxHeight()
+                                        .fillMaxWidth(fraction = (percent ?: 15) / 100f)
+                                        .clip(C3Shapes.Pill)
+                                        .background(BrandPrimary)
+                                )
+                            }
+                            Text(
+                                text = percent?.let { "$it%" } ?: "En ruta",
+                                fontSize = 11.5.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = TextPrimary,
+                                style = C3TabularNumberStyle
+                            )
+                        }
+                    } else if (estado != "DESPACHADA") {
+                        Spacer(Modifier.height(3.dp))
+                        Text(
+                            text = when (estado) {
+                                "RESUELTA" -> "El incidente fue cerrado por la unidad asignada."
+                                "CANCELADA" -> "Esta emergencia fue cancelada antes del arribo."
+                                "EN_LUGAR", "EN_SITIO" -> "El personal de respuesta ya está en tu ubicación."
+                                else -> "Tu alerta continúa activa bajo monitoreo de Central C3."
+                            },
+                            fontSize = 12.5.sp,
+                            color = TextSecondary
+                        )
+                    }
+                }
+
+                if (tieneAudio && !esTerminal) {
+                    AudioBackupPill()
+                }
+
+                if (patrullaId != null || patrullaNombre != null || patrullaPlaca != null) {
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = C3Shapes.Control,
+                        color = BgApp,
+                        border = BorderStroke(C3Border.Subtle, BorderColor),
+                        shadowElevation = C3Elevation.Card
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Surface(
+                                shape = C3Shapes.Small,
+                                color = SurfaceCard,
+                                border = BorderStroke(C3Border.Subtle, BorderColor),
+                                shadowElevation = C3Elevation.Card,
+                                modifier = Modifier.size(40.dp)
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        imageVector = Icons.Default.DirectionsCar,
+                                        contentDescription = null,
+                                        tint = BrandPrimary,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                }
+                            }
+                            Spacer(Modifier.width(11.dp))
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    patrullaNombre ?: "Unidad asignada",
+                                    text = patrullaNombre ?: "Unidad asignada",
                                     fontSize = 14.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = TextPrimary,
                                     maxLines = 1,
-                                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
-                                )
-                                Text(
-                                    when (tipo) {
-                                        "BOMBEROS" -> "Unidad de bomberos"
-                                        "SALUD" -> "Unidad médica"
-                                        else -> "Unidad de seguridad ciudadana"
-                                    },
-                                    fontSize = 12.sp,
-                                    color = TextSecondary
+                                    overflow = TextOverflow.Ellipsis
                                 )
                                 if (!patrullaPlaca.isNullOrBlank()) {
-                                    Text("Placa: $patrullaPlaca", fontSize = 12.sp, color = TextSecondary)
+                                    Text(
+                                        text = "Placa $patrullaPlaca",
+                                        fontSize = 11.5.sp,
+                                        color = TextSecondary,
+                                        style = C3TabularNumberStyle
+                                    )
+                                }
+                            }
+                            if (!patrullaTelefono.isNullOrBlank() && !esTerminal) {
+                                Button(
+                                    onClick = { onCallPatrulla(patrullaTelefono) },
+                                    shape = C3Shapes.Small,
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = BrandPrimary,
+                                        contentColor = BrandInkOnPrimary
+                                    ),
+                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                                    modifier = Modifier.height(40.dp)
+                                ) {
+                                    Icon(Icons.Default.Phone, contentDescription = null, modifier = Modifier.size(15.dp))
+                                    Spacer(Modifier.width(5.dp))
+                                    Text("Llamar", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                                 }
                             }
                         }
-                    } else {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.Schedule, contentDescription = null, tint = WarningOrange)
-                            Spacer(Modifier.width(10.dp))
-                            Text("La central está gestionando la unidad de atención.", color = TextSecondary, fontSize = 13.sp)
-                        }
                     }
+                } else if (!esTerminal) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Default.Schedule, contentDescription = null, tint = WarningOrange, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text("Central C3 está gestionando la asignación de unidad.", color = TextSecondary, fontSize = 12.5.sp)
+                    }
+                }
+            }
 
-                    Spacer(modifier = Modifier.height(20.dp))
-                    Button(
+            HorizontalDivider(color = BorderColor)
+
+            if (esTerminal) {
+                Button(
+                    onClick = onBackHome,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp),
+                    shape = C3Shapes.Control,
+                    colors = ButtonDefaults.buttonColors(containerColor = BrandPrimary, contentColor = BrandInkOnPrimary)
+                ) {
+                    Text("Volver a inicio", fontWeight = FontWeight.SemiBold, fontSize = 13.5.sp)
+                }
+            } else {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    OutlinedButton(
                         onClick = onVerRutaClick,
-                        modifier = Modifier.fillMaxWidth().height(52.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(46.dp),
                         shape = C3Shapes.Control,
-                        colors = ButtonDefaults.buttonColors(containerColor = PrimaryBlue)
+                        border = BorderStroke(1.dp, BorderStrong),
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            containerColor = SurfaceCard,
+                            contentColor = TextPrimary
+                        )
                     ) {
-                        Text("Ver mapa completo", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = White)
+                        Text("Mapa completo", fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                    }
+                    Button(
+                        onClick = onBackHome,
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(46.dp),
+                        shape = C3Shapes.Control,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = SurfaceSubtle,
+                            contentColor = TextPrimary
+                        )
+                    ) {
+                        Text("Volver a inicio", fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
                     }
                 }
             }
@@ -592,7 +772,32 @@ fun TarjetaEstadoEmergencia(
     }
 }
 
-@Preview(showBackground = true, backgroundColor = 0xFFE0E0E0)
+@Composable
+private fun AudioBackupPill() {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = C3Shapes.Small,
+        color = BgApp,
+        border = BorderStroke(C3Border.Subtle, BorderColor),
+        shadowElevation = C3Elevation.Card
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 11.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(Icons.Default.Mic, contentDescription = null, tint = SuccessGreen, modifier = Modifier.size(15.dp))
+            Spacer(Modifier.width(8.dp))
+            Text(
+                text = "Respaldo de audio encriptado sincronizado con Central C3",
+                fontSize = 11.5.sp,
+                fontWeight = FontWeight.Medium,
+                color = TextSecondary
+            )
+        }
+    }
+}
+
+@Preview(showBackground = true, backgroundColor = 0xFFE5E4DF)
 @Composable
 fun PreviewTarjetaEstadoEmergencia() {
     Box(modifier = Modifier.fillMaxSize().padding(top = 100.dp)) {
@@ -603,41 +808,10 @@ fun PreviewTarjetaEstadoEmergencia() {
             etaMinutos = 2,
             progresoPct = 80,
             rutaDisponible = true,
-            patrullaNombre = "Unidad de demostración",
+            patrullaNombre = "Unidad SER-04",
             patrullaId = "demo",
-            patrullaPlaca = "ABC-123",
+            patrullaPlaca = "EUD-814",
             onVerRutaClick = {}
         )
     }
-}
-
-@Composable
-fun AutoSizeText(
-    text: String,
-    maxFontSize: TextUnit,
-    color: Color = Color.Unspecified,
-    fontWeight: FontWeight? = null,
-    modifier: Modifier = Modifier
-) {
-    var fontSize by remember { mutableStateOf(maxFontSize) }
-    var readyToDraw by remember { mutableStateOf(false) }
-
-    Text(
-        text = text,
-        color = color,
-        modifier = modifier.drawWithContent {
-            if (readyToDraw) drawContent()
-        },
-        fontSize = fontSize,
-        fontWeight = fontWeight,
-        maxLines = 1,
-        softWrap = false,
-        onTextLayout = { textLayoutResult ->
-            if (textLayoutResult.didOverflowWidth) {
-                fontSize *= 0.9f
-            } else {
-                readyToDraw = true
-            }
-        }
-    )
 }

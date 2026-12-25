@@ -119,6 +119,35 @@ class LocationTelemetryService : Service() {
         lastBrakeTime = now
 
         serviceScope.launch {
+            while (isActive) {
+                delay(12_000L)
+                val staleMs = SystemClock.elapsedRealtime() - lastSentTime
+                if (unitActive
+                    && com.chaclacayo.patrullaje.domain.GpsRequirement.isReady(this@LocationTelemetryService)
+                    && (lastSentTime == 0L || staleMs >= 15_000L)
+                ) {
+                    val cancellation = com.google.android.gms.tasks.CancellationTokenSource()
+                    try {
+                        val fresh = withTimeoutOrNull(6_000L) {
+                            fusedLocationClient.getCurrentLocation(
+                                Priority.PRIORITY_HIGH_ACCURACY,
+                                cancellation.token
+                            ).await()
+                        }
+                        if (fresh != null) processLocation(fresh)
+                    } catch (ce: CancellationException) {
+                        throw ce
+                    } catch (ex: SecurityException) {
+                        android.util.Log.w("LocationTelemetry", "Permiso de ubicación revocado en watchdog", ex)
+                    } catch (_: Exception) {
+                        // El próximo ciclo o callback reintentará sin bloquear el servicio.
+                    } finally {
+                        cancellation.cancel()
+                    }
+                }
+            }
+        }
+        serviceScope.launch {
             val uid = authService.getLoggedUid() ?: return@launch
             try {
                 db.collection("patrulleros").document(uid)
@@ -158,6 +187,35 @@ class LocationTelemetryService : Service() {
             }
         }
         serviceScope.launch {
+            while (isActive) {
+                delay(12_000L)
+                val staleMs = SystemClock.elapsedRealtime() - lastSentTime
+                if (unitActive
+                    && com.chaclacayo.patrullaje.domain.GpsRequirement.isReady(this@LocationTelemetryService)
+                    && (lastSentTime == 0L || staleMs >= 15_000L)
+                ) {
+                    val cancellation = com.google.android.gms.tasks.CancellationTokenSource()
+                    try {
+                        val fresh = withTimeoutOrNull(6_000L) {
+                            fusedLocationClient.getCurrentLocation(
+                                Priority.PRIORITY_HIGH_ACCURACY,
+                                cancellation.token
+                            ).await()
+                        }
+                        if (fresh != null) processLocation(fresh)
+                    } catch (ce: CancellationException) {
+                        throw ce
+                    } catch (ex: SecurityException) {
+                        android.util.Log.w("LocationTelemetry", "Permiso de ubicación revocado en watchdog", ex)
+                    } catch (_: Exception) {
+                        // El próximo ciclo o callback reintentará sin bloquear el servicio.
+                    } finally {
+                        cancellation.cancel()
+                    }
+                }
+            }
+        }
+        serviceScope.launch {
             for ((positionUid, payload) in pendingPositions) {
                 if (authService.getLoggedUid() != positionUid || !unitActive
                     || !com.chaclacayo.patrullaje.domain.GpsRequirement.isReady(this@LocationTelemetryService)) continue
@@ -187,7 +245,7 @@ class LocationTelemetryService : Service() {
     private fun processLocation(location: Location) {
         if (!unitActive || !com.chaclacayo.patrullaje.domain.GpsRequirement.isReady(this)) return
         val ageMs = (SystemClock.elapsedRealtimeNanos() - location.elapsedRealtimeNanos) / 1_000_000
-        if (ageMs !in 0..10_000 || !location.hasAccuracy() || location.accuracy > 40f) return
+        if (ageMs !in 0..20_000 || !location.hasAccuracy() || location.accuracy > 40f) return
         if (location.elapsedRealtimeNanos <= lastFixNanos) return
         lastFixNanos = location.elapsedRealtimeNanos
         // El suavizado visual se realiza en el mapa. Filtrar lat/lng con una

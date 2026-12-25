@@ -24,16 +24,20 @@ class FCMService : FirebaseMessagingService() {
         val isCoaccion = message.data["coaccion"] == "true"
         val tipo = message.data["tipo"] ?: "SOS"
 
-        val title = if (isCoaccion) "ALERTA DE COACCIÓN" else "NUEVA EMERGENCIA"
-        val body = if (isCoaccion) "Proceda con sigilo absoluto." else "Emergencia tipo $tipo"
+        val title = if (isCoaccion) "ALERTA SILENCIOSA DE COACCIÓN" else "NUEVA EMERGENCIA"
+        val body = if (isCoaccion) "Proceda con sigilo absoluto (sin sirena)." else "Emergencia tipo $tipo"
 
         if (!emergenciaId.isNullOrBlank()) {
-            val lat = message.data["latitud"]?.toDoubleOrNull()
-            val lng = message.data["longitud"]?.toDoubleOrNull()
-            AlarmService.startAlarm(this, emergenciaId, lat, lng)
+            if (isCoaccion) {
+                AlarmService.stopAlarm(this)
+            } else {
+                val lat = message.data["latitud"]?.toDoubleOrNull()
+                val lng = message.data["longitud"]?.toDoubleOrNull()
+                AlarmService.startAlarm(this, emergenciaId, lat, lng)
+            }
         }
 
-        showNotification(title, body, emergenciaId)
+        showNotification(title, body, emergenciaId, isCoaccion)
     }
 
     override fun onNewToken(token: String) {
@@ -46,41 +50,51 @@ class FCMService : FirebaseMessagingService() {
             .addOnFailureListener { it.printStackTrace() }
     }
 
-    private fun showNotification(title: String, message: String, emergenciaId: String?) {
-        val channelId = "emergencias_info_channel"
+    private fun showNotification(title: String, message: String, emergenciaId: String?, isCoaccion: Boolean) {
+        val channelId = if (isCoaccion) "emergencias_sigilo_channel" else "emergencias_info_channel"
         val notificationManager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
                 channelId,
-                "Emergencias Info",
+                if (isCoaccion) "Alertas Silenciosas Coacción" else "Emergencias Info",
                 NotificationManager.IMPORTANCE_HIGH
             ).apply {
-                description = "Notificaciones informativas de emergencia"
-                enableVibration(true)
-                vibrationPattern = longArrayOf(0, 500, 200, 500, 200, 500)
+                description = if (isCoaccion) {
+                    "Notificaciones tácticas silenciosas para emergencias bajo coacción"
+                } else {
+                    "Notificaciones informativas de emergencia"
+                }
+                if (isCoaccion) {
+                    setSound(null, null)
+                    enableVibration(true)
+                    vibrationPattern = longArrayOf(0, 120, 80, 120)
+                } else {
+                    enableVibration(true)
+                    vibrationPattern = longArrayOf(0, 500, 200, 500, 200, 500)
+                }
             }
             notificationManager.createNotificationChannel(channel)
         }
 
-        // Intent para abrir la app con deep-link al detalle (SINGLE_TOP, no CLEAR_TASK)
         val contentIntent = Intent(this, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
             putExtra(MainActivity.EXTRA_EMERGENCIA_ID, emergenciaId)
+            putExtra(MainActivity.EXTRA_COACCION, isCoaccion)
         }
 
         val contentPendingIntent = PendingIntent.getActivity(
-            this, 1, contentIntent,
+            this, if (isCoaccion) 2 else 1, contentIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        // Notificación sin sonido propio — el sonido lo maneja AlarmService
         val builder = NotificationCompat.Builder(this, channelId)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(title)
             .setContentText(message)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
-            .setCategory(NotificationCompat.CATEGORY_ALARM)
+            .setCategory(if (isCoaccion) NotificationCompat.CATEGORY_MESSAGE else NotificationCompat.CATEGORY_ALARM)
+            .setSilent(isCoaccion)
             .setAutoCancel(true)
             .setContentIntent(contentPendingIntent)
 

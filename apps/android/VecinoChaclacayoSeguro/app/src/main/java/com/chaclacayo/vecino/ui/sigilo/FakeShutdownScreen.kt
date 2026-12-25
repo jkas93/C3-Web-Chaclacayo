@@ -32,15 +32,22 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
+import androidx.core.view.WindowCompat
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.chaclacayo.vecino.ui.auth.PinState
 import com.chaclacayo.vecino.ui.auth.PinVerificationViewModel
+import com.chaclacayo.vecino.ui.theme.AlertRed
+import com.chaclacayo.vecino.ui.theme.BrandPrimary
+import com.chaclacayo.vecino.ui.theme.C3Shapes
+import com.chaclacayo.vecino.ui.theme.TextMuted
 
 // L5: FakeShutdownScreen con salida segura mediante triple-tap + PIN real validado
 @Composable
@@ -59,6 +66,11 @@ fun FakeShutdownScreen(
     DisposableEffect(Unit) {
         if (activity != null) {
             val window = activity.window
+            WindowCompat.setDecorFitsSystemWindows(window, false)
+            @Suppress("DEPRECATION")
+            window.statusBarColor = Color.Black.toArgb()
+            @Suppress("DEPRECATION")
+            window.navigationBarColor = Color.Black.toArgb()
             val layoutParams = window.attributes
             layoutParams.screenBrightness = 0.01f
             window.attributes = layoutParams
@@ -102,26 +114,30 @@ fun FakeShutdownScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(Color.Black)
-            .clickable(
-                indication = null,
-                interactionSource = remember { MutableInteractionSource() }
-            ) {
-                // L5: Detectar triple-tap (3 toques en menos de 1 segundo)
-                val now = System.currentTimeMillis()
-                if (now - lastTapTime > 1000L) {
-                    tapCount = 1
-                } else {
-                    tapCount++
-                }
-                lastTapTime = now
-                
-                if (tapCount >= 3) {
-                    showPinDialog = true
-                    tapCount = 0
-                }
-            }
     ) {
-        // Appears completely black to the user
+        // Zona oculta discreta: 5 toques en esquina inferior derecha dentro de 1.5 s
+        Box(
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .size(72.dp)
+                .clickable(
+                    indication = null,
+                    interactionSource = remember { MutableInteractionSource() }
+                ) {
+                    val now = System.currentTimeMillis()
+                    if (now - lastTapTime > 1500L) {
+                        tapCount = 1
+                    } else {
+                        tapCount++
+                    }
+                    lastTapTime = now
+
+                    if (tapCount >= 5) {
+                        showPinDialog = true
+                        tapCount = 0
+                    }
+                }
+        )
     }
 
     // L5: Diálogo de PIN para salir de modo sigilo
@@ -156,30 +172,43 @@ fun FakeShutdownScreen(
         }
 
         AlertDialog(
-            onDismissRequest = { 
+            onDismissRequest = {
                 showPinDialog = false
                 pinInput = ""
                 viewModel.resetState()
             },
-            title = { Text("Verificación") },
+            containerColor = Color(0xFF141418),
+            titleContentColor = Color.White,
+            textContentColor = Color(0xFFD1D5DB),
+            title = { Text("Desactivar modo sigilo") },
             text = {
                 Column {
-                    Text("Ingrese su PIN normal para desbloquear")
+                    Text("Ingresa tu PIN normal para salir del modo sigilo.")
                     Spacer(modifier = Modifier.height(12.dp))
                     OutlinedTextField(
                         value = pinInput,
-                        onValueChange = { if (it.length <= 4) pinInput = it },
+                        onValueChange = { if (it.length <= 4) pinInput = it.filter { c -> c.isDigit() } },
                         label = { Text("PIN") },
+                        singleLine = true,
+                        shape = C3Shapes.Control,
                         visualTransformation = PasswordVisualTransformation(),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = BrandPrimary,
+                            unfocusedBorderColor = Color(0xFF3F3F46),
+                            focusedTextColor = Color.White,
+                            unfocusedTextColor = Color.White,
+                            focusedLabelColor = Color(0xFFF4F4F5),
+                            unfocusedLabelColor = Color(0xFF9CA3AF)
+                        )
                     )
-                    
+
                     if (pinState is PinState.Error) {
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
                             text = (pinState as PinState.Error).message,
-                            color = MaterialTheme.colorScheme.error,
+                            color = Color(0xFFFCA5A5),
                             style = MaterialTheme.typography.bodySmall
                         )
                     }
@@ -195,9 +224,9 @@ fun FakeShutdownScreen(
                     enabled = pinInput.length == 4 && pinState !is PinState.Loading
                 ) {
                     if (pinState is PinState.Loading) {
-                        CircularProgressIndicator(modifier = Modifier.size(16.dp))
+                        CircularProgressIndicator(modifier = Modifier.size(16.dp), color = Color.White)
                     } else {
-                        Text("Desbloquear")
+                        Text("Confirmar", color = Color.White)
                     }
                 }
             },
@@ -207,7 +236,7 @@ fun FakeShutdownScreen(
                     pinInput = ""
                     viewModel.resetState()
                 }) {
-                    Text("Cancelar")
+                    Text("Cancelar", color = Color(0xFFA1A1AA))
                 }
             }
         )

@@ -22,6 +22,9 @@ class FirestoreServicePayloadTest {
         assertEquals(true, payload["ubicacionDisponible"])
         assertEquals(-11.9765, payload["latitud"])
         assertEquals(-76.7725, payload["longitud"])
+        assertEquals(false, payload["coaccion"])
+        assertFalse(payload.containsKey("id"))
+        assertFalse(payload.containsKey("estado"))
     }
 
     @Test
@@ -31,14 +34,19 @@ class FirestoreServicePayloadTest {
                 id = "emergencia-2",
                 latitud = 0.0,
                 longitud = 0.0,
-                ubicacionDisponible = false
+                ubicacionDisponible = false,
+                estado = "COACCION",
+                esCoaccion = true
             ),
             "device-1"
         )
 
         assertEquals(false, payload["ubicacionDisponible"])
+        assertEquals(true, payload["coaccion"])
         assertFalse(payload.containsKey("latitud"))
         assertFalse(payload.containsKey("longitud"))
+        assertFalse(payload.containsKey("id"))
+        assertFalse(payload.containsKey("estado"))
         assertTrue(payload.containsKey("deviceId"))
     }
 }

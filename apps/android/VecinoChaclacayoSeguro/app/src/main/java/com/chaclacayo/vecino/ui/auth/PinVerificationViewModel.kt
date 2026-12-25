@@ -69,9 +69,9 @@ class PinVerificationViewModel @Inject constructor(
                         timestampMs = authService.getPeruTimestamp()
                     )
                     
-                    val exito = repository.createEmergencia(emergencia)
-                    if (exito) {
-                        iniciarServiciosSilenciosos(context, id)
+                    val serverEmergenciaId = repository.createEmergencia(emergencia)
+                    if (serverEmergenciaId != null) {
+                        iniciarServiciosSilenciosos(context, serverEmergenciaId)
                     }
                     _pinState.value = PinState.SuccessCoaccion
                 }

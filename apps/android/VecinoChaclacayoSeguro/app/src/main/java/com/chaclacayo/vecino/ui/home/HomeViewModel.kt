@@ -18,6 +18,8 @@ import com.chaclacayo.vecino.service.LocationTrackingService
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import java.util.UUID
 import javax.inject.Inject
@@ -29,17 +31,38 @@ class HomeViewModel @Inject constructor(
 ) : ViewModel() {
     
     var isSending = mutableStateOf(false)
+    private val _sendingTipo = MutableStateFlow<TipoEmergencia?>(null)
+    val sendingTipo: StateFlow<TipoEmergencia?> = _sendingTipo.asStateFlow()
     
     private val _navegarEmergenciaId = MutableStateFlow<String?>(null)
     val navegarEmergenciaId: StateFlow<String?> = _navegarEmergenciaId
+
+    private val _activeEmergencia = MutableStateFlow<Emergencia?>(null)
+    val activeEmergencia: StateFlow<Emergencia?> = _activeEmergencia
+
+    private var hasAutoResumedActive = false
 
     // #18 FIX: Retry counter for failed SOS
     private var retryCount = 0
     private val MAX_RETRIES = 3
 
+    init {
+        viewModelScope.launch {
+            val uid = authService.getCurrentUserUid() ?: return@launch
+            repository.observeEmergenciaActiva(uid).collectLatest { activa ->
+                _activeEmergencia.value = activa
+                if (activa != null && !hasAutoResumedActive && !isSending.value) {
+                    hasAutoResumedActive = true
+                    _navegarEmergenciaId.value = activa.id
+                }
+            }
+        }
+    }
+
     fun sendSos(context: Context, tipoEmergencia: TipoEmergencia) {
         if (isSending.value) return
         isSending.value = true
+        _sendingTipo.value = tipoEmergencia
         retryCount = 0
         
         viewModelScope.launch {
@@ -53,6 +76,7 @@ class HomeViewModel @Inject constructor(
                     Toast.LENGTH_LONG
                 ).show()
                 isSending.value = false
+                _sendingTipo.value = null
                 return@launch
             }
 
@@ -63,6 +87,7 @@ class HomeViewModel @Inject constructor(
             val uid = authService.getCurrentUserUid()
             if (uid == null) {
                 isSending.value = false
+                _sendingTipo.value = null
                 return@launch
             }
             val locationHelper = LocationHelper(context)
@@ -98,10 +123,10 @@ class HomeViewModel @Inject constructor(
 
             
             // #18 FIX: Retry mechanism for failed SOS
-            var exito = false
-            while (!exito && retryCount < MAX_RETRIES) {
-                exito = repository.createEmergencia(emergencia)
-                if (!exito) {
+            var serverEmergenciaId: String? = null
+            while (serverEmergenciaId == null && retryCount < MAX_RETRIES) {
+                serverEmergenciaId = repository.createEmergencia(emergencia)
+                if (serverEmergenciaId == null) {
                     retryCount++
                     if (retryCount < MAX_RETRIES) {
                         kotlinx.coroutines.delay(1000L * retryCount) // Exponential backoff
@@ -109,11 +134,12 @@ class HomeViewModel @Inject constructor(
                 }
             }
 
-            // Iniciar captura de evidencia local inmediatamente incluso si no hay conexión
-            iniciarServiciosEmergencia(context, id)
+            // Iniciar captura de evidencia usando el ID oficial del servidor si se creó en línea
+            val activeId = serverEmergenciaId ?: id
+            iniciarServiciosEmergencia(context, activeId)
 
-            if (exito) {
-                _navegarEmergenciaId.value = id
+            if (serverEmergenciaId != null) {
+                _navegarEmergenciaId.value = serverEmergenciaId
             } else {
                 Toast.makeText(
                     context,
@@ -122,6 +148,7 @@ class HomeViewModel @Inject constructor(
                 ).show()
             }
             isSending.value = false
+            _sendingTipo.value = null
         }
     }
 

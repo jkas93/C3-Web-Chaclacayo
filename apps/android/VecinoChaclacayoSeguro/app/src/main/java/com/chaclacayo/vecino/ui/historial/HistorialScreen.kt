@@ -1,51 +1,127 @@
 package com.chaclacayo.vecino.ui.historial
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material.icons.filled.HistoryToggleOff
+import androidx.compose.material.icons.filled.SearchOff
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.chaclacayo.vecino.data.model.Emergencia
+import com.chaclacayo.vecino.ui.components.C3TopAppBar
+import com.chaclacayo.vecino.ui.theme.AlertRedSoft
+import com.chaclacayo.vecino.ui.theme.AlertRedText
+import com.chaclacayo.vecino.ui.theme.BgApp
+import com.chaclacayo.vecino.ui.theme.BorderColor
+import com.chaclacayo.vecino.ui.theme.BorderStrong
+import com.chaclacayo.vecino.ui.theme.BrandInkOnPrimary
+import com.chaclacayo.vecino.ui.theme.BrandPrimary
+import com.chaclacayo.vecino.ui.theme.C3Border
+import com.chaclacayo.vecino.ui.theme.C3Elevation
+import com.chaclacayo.vecino.ui.theme.C3Shapes
+import com.chaclacayo.vecino.ui.theme.C3TabularNumberStyle
+import com.chaclacayo.vecino.ui.theme.CoactionBgSoft
+import com.chaclacayo.vecino.ui.theme.CoactionViolet
+import com.chaclacayo.vecino.ui.theme.StateCancelled
+import com.chaclacayo.vecino.ui.theme.SuccessGreen
+import com.chaclacayo.vecino.ui.theme.SuccessGreenSoft
+import com.chaclacayo.vecino.ui.theme.SurfaceCard
+import com.chaclacayo.vecino.ui.theme.SurfaceSubtle
+import com.chaclacayo.vecino.ui.theme.TextMuted
+import com.chaclacayo.vecino.ui.theme.TextPrimary
+import com.chaclacayo.vecino.ui.theme.TextSecondary
+import com.chaclacayo.vecino.ui.theme.WarningAmberSoft
+import com.chaclacayo.vecino.ui.theme.WarningText
+import com.chaclacayo.vecino.ui.theme.resolveVecinoServiceMeta
 import java.text.SimpleDateFormat
-import java.util.*
+import java.util.Date
+import java.util.Locale
+
+private val ACTIVE_STATES = setOf(
+    "PENDIENTE",
+    "PENDIENTE_SIN_UNIDAD",
+    "SIN_UNIDAD",
+    "DESPACHADA",
+    "EN_LUGAR",
+    "EN_SITIO",
+    "ESCALADA",
+    "COACCION"
+)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HistorialScreen(
-    viewModel: HistorialViewModel = hiltViewModel()
+    viewModel: HistorialViewModel = hiltViewModel(),
+    onOpenEstado: (String) -> Unit = {}
 ) {
     val emergencias by viewModel.emergencias.collectAsState()
-    
+
     var searchQuery by remember { mutableStateOf("") }
+    var selectedFilter by remember { mutableStateOf("ALL") }
     var selectedEmergencia by remember { mutableStateOf<Emergencia?>(null) }
-    
+
     val sheetState = rememberModalBottomSheetState()
     var showBottomSheet by remember { mutableStateOf(false) }
 
-    val filteredEmergencias = remember(searchQuery, emergencias) {
-        if (searchQuery.isBlank()) {
-            emergencias
-        } else {
-            emergencias.filter {
-                it.tipo.contains(searchQuery, ignoreCase = true) ||
-                it.estado.contains(searchQuery, ignoreCase = true)
+    val filteredEmergencias = remember(searchQuery, selectedFilter, emergencias) {
+        emergencias.filter { item ->
+            val isActive = item.estado.uppercase() in ACTIVE_STATES
+            val passesTab = when (selectedFilter) {
+                "ACTIVE" -> isActive
+                "DONE" -> !isActive
+                else -> true
             }
+            val passesQuery = searchQuery.isBlank() ||
+                item.tipo.contains(searchQuery, ignoreCase = true) ||
+                item.estado.contains(searchQuery, ignoreCase = true) ||
+                item.id.contains(searchQuery, ignoreCase = true)
+            passesTab && passesQuery
         }
     }
 
@@ -56,62 +132,102 @@ fun HistorialScreen(
                 selectedEmergencia = null
             },
             sheetState = sheetState,
-            containerColor = Color.White
+            containerColor = SurfaceCard
         ) {
-            BottomSheetContent(emergencia = selectedEmergencia!!)
+            BottomSheetContent(
+                emergencia = selectedEmergencia!!,
+                onClose = {
+                    showBottomSheet = false
+                    selectedEmergencia = null
+                }
+            )
         }
     }
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text("Historial de Emergencias", fontWeight = FontWeight.Bold) },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = Color.White,
-                    titleContentColor = Color(0xFF1E293B)
-                )
+            C3TopAppBar(
+                title = "Historial de alertas",
+                subtitle = "${filteredEmergencias.size} reportes vinculados a tu cuenta"
             )
         },
-        containerColor = Color(0xFFF8FAFC)
+        containerColor = BgApp
     ) { padding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
         ) {
-            // Buscador moderno
-            OutlinedTextField(
-                value = searchQuery,
-                onValueChange = { searchQuery = it },
-                placeholder = { Text("Buscar emergencias...", color = Color.Gray) },
-                leadingIcon = { Icon(Icons.Filled.Search, contentDescription = "Buscar", tint = Color.Gray) },
-                singleLine = true,
-                shape = RoundedCornerShape(24.dp),
-                colors = OutlinedTextFieldDefaults.colors(
-                    unfocusedContainerColor = Color.White,
-                    focusedContainerColor = Color.White,
-                    unfocusedBorderColor = Color(0xFFE2E8F0),
-                    focusedBorderColor = Color(0xFF0F3A7A),
-                ),
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp)
-            )
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                OutlinedTextField(
+                    value = searchQuery,
+                    onValueChange = { searchQuery = it },
+                    placeholder = { Text("Buscar por código, servicio o estado…", color = TextMuted) },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = Icons.Outlined.Search,
+                            contentDescription = "Buscar",
+                            tint = TextMuted
+                        )
+                    },
+                    singleLine = true,
+                    shape = C3Shapes.Small,
+                    colors = OutlinedTextFieldDefaults.colors(
+                        unfocusedContainerColor = SurfaceCard,
+                        focusedContainerColor = SurfaceCard,
+                        unfocusedBorderColor = BorderStrong,
+                        focusedBorderColor = BrandPrimary,
+                        focusedTextColor = TextPrimary,
+                        unfocusedTextColor = TextPrimary
+                    ),
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf("ALL" to "Todas", "ACTIVE" to "Activas", "DONE" to "Finalizadas").forEach { (key, label) ->
+                        val active = selectedFilter == key
+                        Surface(
+                            onClick = { selectedFilter = key },
+                            shape = C3Shapes.Small,
+                            color = if (active) BrandPrimary else SurfaceCard,
+                            border = BorderStroke(1.dp, if (active) BrandPrimary else BorderColor)
+                        ) {
+                            Text(
+                                text = label,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = if (active) BrandInkOnPrimary else TextSecondary,
+                                modifier = Modifier.padding(horizontal = 13.dp, vertical = 8.dp)
+                            )
+                        }
+                    }
+                }
+            }
 
             if (filteredEmergencias.isEmpty()) {
-                EmptyStateView(isSearch = searchQuery.isNotBlank())
+                EmptyStateView(isSearch = searchQuery.isNotBlank() || selectedFilter != "ALL")
             } else {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 108.dp),
+                    verticalArrangement = Arrangement.spacedBy(9.dp)
                 ) {
-                    items(filteredEmergencias) { emergencia ->
+                    items(filteredEmergencias, key = { it.id }) { emergencia ->
+                        val activa = emergencia.estado.uppercase() in ACTIVE_STATES
                         EmergenciaCard(
                             emergencia = emergencia,
-                            onClick = { 
-                                selectedEmergencia = emergencia
-                                showBottomSheet = true
+                            onClick = {
+                                if (activa) {
+                                    onOpenEstado(emergencia.id)
+                                } else {
+                                    selectedEmergencia = emergencia
+                                    showBottomSheet = true
+                                }
                             }
                         )
                     }
@@ -133,21 +249,21 @@ fun EmptyStateView(isSearch: Boolean) {
         Icon(
             imageVector = if (isSearch) Icons.Filled.SearchOff else Icons.Filled.HistoryToggleOff,
             contentDescription = null,
-            tint = Color(0xFFCBD5E1),
-            modifier = Modifier.size(80.dp)
+            tint = BorderStrong,
+            modifier = Modifier.size(56.dp)
         )
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(14.dp))
         Text(
-            text = if (isSearch) "No encontramos resultados" else "Aún no tienes emergencias",
+            text = if (isSearch) "Sin coincidencias" else "Aún no tienes reportes",
             fontWeight = FontWeight.Bold,
-            fontSize = 18.sp,
-            color = Color(0xFF475569)
+            fontSize = 16.sp,
+            color = TextPrimary
         )
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(6.dp))
         Text(
-            text = if (isSearch) "Intenta buscar con otras palabras." else "Aquí aparecerá el historial de todas tus alertas generadas.",
-            color = Color.Gray,
-            fontSize = 14.sp,
+            text = if (isSearch) "Intenta cambiar el filtro o los términos de búsqueda." else "Aquí aparecerá el historial de todas tus alertas enviadas.",
+            color = TextSecondary,
+            fontSize = 13.sp,
             textAlign = TextAlign.Center
         )
     }
@@ -155,69 +271,89 @@ fun EmptyStateView(isSearch: Boolean) {
 
 @Composable
 fun EmergenciaCard(emergencia: Emergencia, onClick: () -> Unit) {
-    val theme = getEmergenciaTheme(emergencia.tipo)
+    val serviceMeta = resolveVecinoServiceMeta(emergencia.tipo)
     val statusTheme = getStatusTheme(emergencia.estado)
+    val peLocale = remember { Locale("es", "PE") }
+    val sdf = remember(peLocale) { SimpleDateFormat("dd MMM yyyy · HH:mm", peLocale) }
 
-    Card(
+    Surface(
         modifier = Modifier
             .fillMaxWidth()
             .clickable { onClick() },
-        colors = CardDefaults.cardColors(containerColor = Color.White),
-        shape = RoundedCornerShape(16.dp),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp), // Estilo flat
-        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFF1F5F9))
+        color = SurfaceCard,
+        shape = C3Shapes.Card,
+        border = BorderStroke(C3Border.Subtle, BorderColor),
+        shadowElevation = C3Elevation.Float
     ) {
         Row(
-            modifier = Modifier.padding(16.dp),
+            modifier = Modifier.padding(13.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // Icono
-            Box(
-                modifier = Modifier
-                    .size(48.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(theme.bgColor),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = theme.icon,
-                    contentDescription = null,
-                    tint = theme.iconColor,
-                    modifier = Modifier.size(24.dp)
-                )
-            }
-
-            Spacer(modifier = Modifier.width(16.dp))
-
-            // Textos
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = emergencia.tipo,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 16.sp,
-                    color = Color(0xFF1E293B)
-                )
-                
-                val sdf = SimpleDateFormat("dd MMM yyyy, HH:mm", Locale.getDefault())
-                Text(
-                    text = sdf.format(Date(emergencia.timestampMs)),
-                    color = Color.Gray,
-                    fontSize = 13.sp,
-                    modifier = Modifier.padding(top = 2.dp)
-                )
-            }
-
-            // Píldora de estado
             Surface(
-                color = statusTheme.bgColor,
-                shape = RoundedCornerShape(16.dp)
+                modifier = Modifier.size(42.dp),
+                shape = RoundedCornerShape(11.dp),
+                color = BgApp,
+                border = BorderStroke(1.dp, BorderColor)
             ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        painter = painterResource(id = serviceMeta.iconRes),
+                        contentDescription = serviceMeta.label,
+                        tint = serviceMeta.color,
+                        modifier = Modifier.size(21.dp)
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.width(12.dp))
+
+            Column(modifier = Modifier.weight(1f)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = serviceMeta.label,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 14.sp,
+                        color = TextPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Surface(
+                        color = statusTheme.bgColor,
+                        shape = RoundedCornerShape(6.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(6.dp)
+                                    .background(statusTheme.textColor, CircleShape)
+                            )
+                            Spacer(Modifier.width(5.dp))
+                            Text(
+                                text = emergencia.estado.replace("_", " "),
+                                color = statusTheme.textColor,
+                                fontSize = 10.5.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                    }
+                }
+
+                Spacer(Modifier.height(4.dp))
+
                 Text(
-                    text = emergencia.estado.replace("_", " "),
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                    color = statusTheme.textColor,
+                    text = "#${emergencia.id.take(8).uppercase()} · ${sdf.format(Date(emergencia.timestampMs))}",
+                    color = TextMuted,
                     fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold
+                    style = C3TabularNumberStyle
                 )
             }
         }
@@ -225,123 +361,123 @@ fun EmergenciaCard(emergencia: Emergencia, onClick: () -> Unit) {
 }
 
 @Composable
-fun BottomSheetContent(emergencia: Emergencia) {
-    val theme = getEmergenciaTheme(emergencia.tipo)
-    val statusTheme = getStatusTheme(emergencia.estado)
-    val sdf = SimpleDateFormat("dd de MMMM yyyy, HH:mm:ss", Locale.getDefault())
+fun BottomSheetContent(
+    emergencia: Emergencia,
+    onClose: () -> Unit = {}
+) {
+    val serviceMeta = resolveVecinoServiceMeta(emergencia.tipo)
+    val peLocale = remember { Locale("es", "PE") }
+    val sdf = remember(peLocale) { SimpleDateFormat("dd MMM yyyy · HH:mm", peLocale) }
 
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = 24.dp, end = 24.dp, bottom = 48.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
+            .navigationBarsPadding()
+            .padding(start = 20.dp, end = 20.dp, bottom = 26.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        // Icono gigante
-        Box(
-            modifier = Modifier
-                .size(64.dp)
-                .clip(CircleShape)
-                .background(theme.bgColor),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                imageVector = theme.icon,
-                contentDescription = null,
-                tint = theme.iconColor,
-                modifier = Modifier.size(32.dp)
-            )
-        }
-        
-        Spacer(modifier = Modifier.height(16.dp))
-        
         Text(
-            text = "Alerta de ${emergencia.tipo}",
-            fontWeight = FontWeight.ExtraBold,
-            fontSize = 22.sp,
-            color = Color(0xFF1E293B)
+            text = "${serviceMeta.label} · ${emergencia.estado.replace("_", " ")}",
+            fontWeight = FontWeight.Bold,
+            fontSize = 18.sp,
+            color = TextPrimary
         )
-        
-        Spacer(modifier = Modifier.height(8.dp))
-        
-        Surface(
-            color = statusTheme.bgColor,
-            shape = RoundedCornerShape(16.dp)
+        Text(
+            text = "Folio #${emergencia.id.take(8).uppercase()} · Central C3 Chaclacayo",
+            fontSize = 12.5.sp,
+            color = TextSecondary,
+            style = C3TabularNumberStyle
+        )
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Text(
-                text = "Estado: ${emergencia.estado.replace("_", " ")}",
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                color = statusTheme.textColor,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.Bold
+            SheetKvCell(
+                label = "Fecha y hora",
+                value = sdf.format(Date(emergencia.timestampMs)),
+                modifier = Modifier.weight(1f)
+            )
+            SheetKvCell(
+                label = "Unidad",
+                value = emergencia.patrullaAsignadaId ?: "Sin unidad",
+                modifier = Modifier.weight(1f)
             )
         }
-        
-        Spacer(modifier = Modifier.height(32.dp))
-        
-        // Detalles en lista
-        Column(
-            modifier = Modifier.fillMaxWidth()
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            DetailRow(icon = Icons.Filled.CalendarToday, title = "Fecha y Hora", value = sdf.format(Date(emergencia.timestampMs)))
-            
-            HorizontalDivider(color = Color(0xFFF1F5F9), modifier = Modifier.padding(vertical = 12.dp))
-            
-            if (emergencia.patrullaAsignadaId != null) {
-                DetailRow(
-                    icon = Icons.Filled.DirectionsCar, 
-                    title = "Unidad Asignada", 
-                    value = emergencia.patrullaAsignadaId,
-                    valueColor = Color(0xFF0F3A7A)
-                )
-            } else {
-                DetailRow(icon = Icons.Filled.DirectionsCar, title = "Unidad Asignada", value = "Buscando unidad cercana...")
-            }
-            
-            HorizontalDivider(color = Color(0xFFF1F5F9), modifier = Modifier.padding(vertical = 12.dp))
-            
-            DetailRow(icon = Icons.Filled.LocationOn, title = "Ubicación GPS", value = "Enviada automáticamente a la central")
+            SheetKvCell(
+                label = "Estado",
+                value = emergencia.estado.replace("_", " "),
+                modifier = Modifier.weight(1f)
+            )
+            SheetKvCell(
+                label = "Ubicación GPS",
+                value = "Enviada a C3",
+                modifier = Modifier.weight(1f)
+            )
+        }
+
+        Spacer(Modifier.height(4.dp))
+
+        Button(
+            onClick = onClose,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(48.dp),
+            shape = C3Shapes.Control,
+            colors = ButtonDefaults.buttonColors(
+                containerColor = SurfaceSubtle,
+                contentColor = TextPrimary
+            )
+        ) {
+            Text("Cerrar", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
         }
     }
 }
 
 @Composable
-fun DetailRow(icon: ImageVector, title: String, value: String, valueColor: Color = Color(0xFF475569)) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically
+private fun SheetKvCell(
+    label: String,
+    value: String,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        modifier = modifier,
+        shape = C3Shapes.Small,
+        color = BgApp,
+        border = BorderStroke(C3Border.Subtle, BorderColor),
+        shadowElevation = C3Elevation.Card
     ) {
-        Icon(imageVector = icon, contentDescription = null, tint = Color.Gray, modifier = Modifier.size(24.dp))
-        Spacer(modifier = Modifier.width(16.dp))
-        Column {
-            Text(text = title, fontSize = 12.sp, color = Color.Gray)
-            Text(text = value, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = valueColor)
+        Column(modifier = Modifier.padding(11.dp)) {
+            Text(text = label, fontSize = 11.sp, color = TextMuted)
+            Spacer(Modifier.height(2.dp))
+            Text(
+                text = value,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = TextPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
         }
     }
 }
 
-// Helpers para temas de UI
-data class EmergenciaTheme(val icon: ImageVector, val bgColor: Color, val iconColor: Color)
 data class StatusTheme(val bgColor: Color, val textColor: Color)
-
-fun getEmergenciaTheme(tipo: String): EmergenciaTheme {
-    return when (tipo.uppercase()) {
-        "BOMBEROS", "INCENDIO" -> EmergenciaTheme(Icons.Filled.LocalFireDepartment, Color(0xFFFEE2E2), Color(0xFFDC2626))
-        "SALUD", "AMBULANCIA", "MEDICA" -> EmergenciaTheme(Icons.Filled.LocalHospital, Color(0xFFDCFCE7), Color(0xFF16A34A))
-        "POLICIA", "SERENAZGO" -> EmergenciaTheme(Icons.Filled.LocalPolice, Color(0xFFDBEAFE), Color(0xFF2563EB))
-        else -> EmergenciaTheme(Icons.Filled.Warning, Color(0xFFFEF3C7), Color(0xFFD97706))
-    }
-}
 
 fun getStatusTheme(estado: String): StatusTheme {
     return when (estado.uppercase()) {
-        "PENDIENTE" -> StatusTheme(Color(0xFFFEE2E2), Color(0xFFDC2626))
-        "PENDIENTE_SIN_UNIDAD" -> StatusTheme(Color(0xFFFEF3C7), Color(0xFFB45309))
-        "COACCION" -> StatusTheme(Color(0xFFF3E8FF), Color(0xFF7A3DB8))
-        "ESCALADA" -> StatusTheme(Color(0xFFEDE9FE), Color(0xFF6D28D9))
-        "DESPACHADA" -> StatusTheme(Color(0xFFFEF3C7), Color(0xFFD97706))
-        "EN_SITIO" -> StatusTheme(Color(0xFFDBEAFE), Color(0xFF2563EB))
-        "RESUELTA" -> StatusTheme(Color(0xFFDCFCE7), Color(0xFF16A34A))
-        "CANCELADA" -> StatusTheme(Color(0xFFF1F5F9), Color(0xFF64748B))
-        else -> StatusTheme(Color(0xFFF1F5F9), Color(0xFF475569))
+        "PENDIENTE" -> StatusTheme(AlertRedSoft, AlertRedText)
+        "PENDIENTE_SIN_UNIDAD", "ESCALADA" -> StatusTheme(WarningAmberSoft, WarningText)
+        "COACCION" -> StatusTheme(CoactionBgSoft, CoactionViolet)
+        "DESPACHADA" -> StatusTheme(WarningAmberSoft, WarningText)
+        "EN_LUGAR", "EN_SITIO" -> StatusTheme(SuccessGreenSoft, SuccessGreen)
+        "RESUELTA" -> StatusTheme(SuccessGreenSoft, SuccessGreen)
+        "CANCELADA" -> StatusTheme(SurfaceSubtle, StateCancelled)
+        else -> StatusTheme(SurfaceSubtle, TextSecondary)
     }
 }

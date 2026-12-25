@@ -35,7 +35,13 @@ val MIGRATION_4_5 = object : Migration(4, 5) {
     }
 }
 
-@Database(entities = [Emergencia::class], version = 5, exportSchema = true)
+val MIGRATION_5_6 = object : Migration(5, 6) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE emergencias ADD COLUMN esCoaccion INTEGER NOT NULL DEFAULT 0")
+    }
+}
+
+@Database(entities = [Emergencia::class], version = 6, exportSchema = true)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun emergenciaDao(): EmergenciaDao
 }

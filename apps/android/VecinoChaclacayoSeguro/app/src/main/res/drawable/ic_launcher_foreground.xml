@@ -3,20 +3,18 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-
-    <!-- Escudo de Fondo -->
-    <path
-        android:fillColor="#0B2046"
-        android:pathData="M54,10C35,10 20,20 20,40C20,65 54,98 54,98C54,98 88,65 88,40C88,20 73,10 54,10Z" />
-
-    <!-- Icono de Seguridad (Escudo pequeño central) -->
     <path
         android:fillColor="#FFFFFF"
-        android:pathData="M54,30L70,37V50C70,60.2 63.2,69.7 54,73C44.8,69.7 38,60.2 38,50V37L54,30Z" />
-
-    <!-- Punto de Emergencia Rojo -->
+        android:strokeColor="#18C7E8"
+        android:strokeWidth="2.8"
+        android:strokeLineJoin="round"
+        android:pathData="M54,23L75,32V48C75,62 66,73 54,77.5C42,73 33,62 33,48V32L54,23Z" />
     <path
-        android:fillColor="#E02828"
-        android:pathData="M54,45m-5,0a5,5 0,1 1,10 0a5,5 0,1 1,-10 0" />
-
+        android:fillColor="#00000000"
+        android:strokeColor="#18C7E8"
+        android:strokeWidth="2.4"
+        android:pathData="M54,39 A10,10 0 1,0 54,59 A10,10 0 1,0 54,39 Z" />
+    <path
+        android:fillColor="#D92D3C"
+        android:pathData="M54,43.5 A5.5,5.5 0 1,0 54,54.5 A5.5,5.5 0 1,0 54,43.5 Z" />
 </vector>

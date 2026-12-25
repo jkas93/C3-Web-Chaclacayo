@@ -1,0 +1,148 @@
+{
+  "formatVersion": 1,
+  "database": {
+    "version": 6,
+    "identityHash": "729384efaa49c331f248e377da61d1a9",
+    "entities": [
+      {
+        "tableName": "emergencias",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `vecinoId` TEXT NOT NULL, `vecinoDni` TEXT NOT NULL, `vecinoNombre` TEXT NOT NULL, `latitud` REAL NOT NULL, `longitud` REAL NOT NULL, `ubicacionDisponible` INTEGER NOT NULL, `latitudActual` REAL, `longitudActual` REAL, `estado` TEXT NOT NULL, `esCoaccion` INTEGER NOT NULL, `tipo` TEXT NOT NULL, `audioUrl` TEXT, `patrullaAsignadaId` TEXT, `patrullaApoyoId` TEXT, `timestampMs` INTEGER NOT NULL, `horaAsignacionMs` INTEGER, `horaLlegadaMs` INTEGER, `etaMinutos` INTEGER, `esFalsaAlarma` INTEGER, `vecinoTrustScore` INTEGER NOT NULL, `evidenciasAudioUrlsCsv` TEXT NOT NULL, PRIMARY KEY(`id`))",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "vecinoId",
+            "columnName": "vecinoId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "vecinoDni",
+            "columnName": "vecinoDni",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "vecinoNombre",
+            "columnName": "vecinoNombre",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "latitud",
+            "columnName": "latitud",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "longitud",
+            "columnName": "longitud",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "ubicacionDisponible",
+            "columnName": "ubicacionDisponible",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "latitudActual",
+            "columnName": "latitudActual",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "longitudActual",
+            "columnName": "longitudActual",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "estado",
+            "columnName": "estado",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "esCoaccion",
+            "columnName": "esCoaccion",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "tipo",
+            "columnName": "tipo",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "audioUrl",
+            "columnName": "audioUrl",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "patrullaAsignadaId",
+            "columnName": "patrullaAsignadaId",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "patrullaApoyoId",
+            "columnName": "patrullaApoyoId",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "timestampMs",
+            "columnName": "timestampMs",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "horaAsignacionMs",
+            "columnName": "horaAsignacionMs",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "horaLlegadaMs",
+            "columnName": "horaLlegadaMs",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "etaMinutos",
+            "columnName": "etaMinutos",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "esFalsaAlarma",
+            "columnName": "esFalsaAlarma",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "vecinoTrustScore",
+            "columnName": "vecinoTrustScore",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "evidenciasAudioUrlsCsv",
+            "columnName": "evidenciasAudioUrlsCsv",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        }
+      }
+    ],
+    "setupQueries": [
+      "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '729384efaa49c331f248e377da61d1a9')"
+    ]
+  }
+}

@@ -3,27 +3,55 @@ package com.chaclacayo.vecino.ui.perfil.options
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Email
-import androidx.compose.material.icons.filled.Phone
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.chaclacayo.vecino.ui.components.C3SurfaceCard
+import com.chaclacayo.vecino.ui.components.C3TopAppBar
+import com.chaclacayo.vecino.ui.theme.BgApp
+import com.chaclacayo.vecino.ui.theme.BorderColor
+import com.chaclacayo.vecino.ui.theme.BorderStrong
+import com.chaclacayo.vecino.ui.theme.C3Border
+import com.chaclacayo.vecino.ui.theme.C3Elevation
+import com.chaclacayo.vecino.ui.theme.C3Shapes
+import com.chaclacayo.vecino.ui.theme.C3TabularNumberStyle
+import com.chaclacayo.vecino.ui.theme.SurfaceCard
+import com.chaclacayo.vecino.ui.theme.SurfaceSubtle
+import com.chaclacayo.vecino.ui.theme.TextPrimary
+import com.chaclacayo.vecino.ui.theme.TextSecondary
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SoporteScreen(
     onBack: () -> Unit
@@ -32,137 +60,135 @@ fun SoporteScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text("Ayuda y Soporte Técnico", fontWeight = FontWeight.Bold) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Regresar")
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = Color.White,
-                    titleContentColor = Color(0xFF1E293B)
-                )
+            C3TopAppBar(
+                title = "Soporte municipal C3",
+                subtitle = "Canales de ayuda y preguntas",
+                onBack = onBack
             )
         },
-        containerColor = Color(0xFFF8FAFC)
+        containerColor = BgApp
     ) { padding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
                 .verticalScroll(rememberScrollState())
-                .padding(24.dp)
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text(
-                text = "¿Tienes algún problema con la aplicación o necesitas ayuda? Contáctanos a través de nuestros canales oficiales.",
-                color = Color.Gray,
-                fontSize = 14.sp,
-                modifier = Modifier.padding(bottom = 24.dp),
-                lineHeight = 20.sp
-            )
-
-            // Contact Cards
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                ContactCard(
-                    modifier = Modifier.weight(1f),
-                    icon = Icons.Filled.Email,
-                    title = "Enviar Correo",
-                    subtitle = "seguridad@munichaclacayo.gob.pe",
-                    onClick = { sendEmail(context, "seguridad@munichaclacayo.gob.pe") }
+            C3SurfaceCard {
+                Text(
+                    text = "Mesa de ayuda ciudadana",
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = TextPrimary
                 )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = "Atención administrativa y soporte técnico de Vecino Seguro Chaclacayo.",
+                    fontSize = 13.sp,
+                    color = TextSecondary
+                )
+                Spacer(Modifier.height(12.dp))
+                Button(
+                    onClick = { sendEmail(context, "seguridad@munichaclacayo.gob.pe") },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(46.dp),
+                    shape = C3Shapes.Control,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = SurfaceSubtle,
+                        contentColor = TextPrimary
+                    )
+                ) {
+                    Text("seguridad@munichaclacayo.gob.pe", fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                }
+                Spacer(Modifier.height(8.dp))
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf("105" to "PNP", "106" to "SAMU", "116" to "Bomb.").forEach { (num, lbl) ->
+                        OutlinedButton(
+                            onClick = { context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$num"))) },
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(44.dp),
+                            shape = C3Shapes.Control,
+                            border = BorderStroke(1.dp, BorderStrong),
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                containerColor = SurfaceCard,
+                                contentColor = TextPrimary
+                            ),
+                            contentPadding = PaddingValues(horizontal = 6.dp)
+                        ) {
+                            Text(
+                                text = "$num $lbl",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                style = C3TabularNumberStyle,
+                                maxLines = 1
+                            )
+                        }
+                    }
+                }
             }
 
-            Spacer(modifier = Modifier.height(32.dp))
-
-            Text(
-                text = "Preguntas Frecuentes (FAQ)",
-                fontSize = 18.sp,
-                fontWeight = FontWeight.Bold,
-                color = Color(0xFF1E293B),
-                modifier = Modifier.padding(bottom = 16.dp)
+            FaqItem(
+                question = "¿Cómo funciona el PIN de coacción (9110)?",
+                answer = "Si alguien te obliga a abrir la aplicación, al ingresar tu PIN de coacción la pantalla simulará apagarse mientras envía una alerta silenciosa de máxima prioridad a Central C3.",
+                initialExpanded = true
             )
 
             FaqItem(
-                question = "¿Qué es el PIN de coacción?",
-                answer = "El PIN de coacción es un código secreto de 4 dígitos. Si alguien te obliga a desbloquear la aplicación, puedes ingresar este PIN; la aplicación simulará apagarse para proteger tu información, mientras alerta silenciosamente a la central."
+                question = "¿Qué pasa si no tengo internet al tocar SOS?",
+                answer = "Cuando no hay datos móviles ni Wi-Fi, Vecino Seguro almacena o remite el respaldo de emergencia para garantizar la atención apenas exista conectividad o vía SMS de respaldo."
             )
-            
+
             FaqItem(
-                question = "¿Cómo funciona el botón de emergencia?",
-                answer = "Al mantener presionado el botón por 3 segundos, enviaremos tu ubicación GPS actual y tus datos de contacto directamente a la central para que envíen apoyo inmediato."
-            )
-            
-            FaqItem(
-                question = "¿Puedo usar mi cuenta en otro celular?",
-                answer = "Por seguridad, tu cuenta se vincula a tu dispositivo móvil. Si cambias de celular o lo pierdes, deberás contactar al administrador para que desvincule tu cuenta anterior antes de poder ingresar desde un equipo nuevo."
+                question = "¿Cómo actualizo mi dirección o teléfono?",
+                answer = "Por validación de identidad municipal, escribe a seguridad@munichaclacayo.gob.pe indicando tu número de DNI y tu nuevo domicilio o teléfono."
             )
         }
     }
 }
 
 @Composable
-fun ContactCard(
-    modifier: Modifier = Modifier,
-    icon: ImageVector,
-    title: String,
-    subtitle: String,
-    onClick: () -> Unit
+fun FaqItem(
+    question: String,
+    answer: String,
+    initialExpanded: Boolean = false
 ) {
-    Card(
-        modifier = modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
-        shape = RoundedCornerShape(16.dp),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
-    ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = Color(0xFF0F3A7A),
-                modifier = Modifier.size(32.dp).padding(bottom = 8.dp)
-            )
-            Text(text = title, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = Color(0xFF1E293B))
-            Text(text = subtitle, fontSize = 12.sp, color = Color.Gray, modifier = Modifier.padding(top = 4.dp))
-        }
-    }
-}
+    var expanded by remember { mutableStateOf(initialExpanded) }
 
-@Composable
-fun FaqItem(question: String, answer: String) {
-    var expanded by remember { mutableStateOf(false) }
-
-    Card(
+    Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(bottom = 12.dp)
             .clickable { expanded = !expanded },
-        colors = CardDefaults.cardColors(containerColor = Color.White),
-        shape = RoundedCornerShape(12.dp),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+        color = SurfaceCard,
+        shape = C3Shapes.Card,
+        border = BorderStroke(C3Border.Subtle, BorderColor),
+        shadowElevation = C3Elevation.Card
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text(
-                text = question,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 15.sp,
-                color = Color(0xFF0F3A7A)
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = question,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 14.sp,
+                    color = TextPrimary,
+                    modifier = Modifier.weight(1f)
+                )
+                Icon(
+                    imageVector = if (expanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
+                    contentDescription = null,
+                    tint = TextSecondary
+                )
+            }
             if (expanded) {
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
                     text = answer,
-                    fontSize = 14.sp,
-                    color = Color(0xFF475569),
-                    lineHeight = 20.sp
+                    fontSize = 13.sp,
+                    color = TextSecondary,
+                    lineHeight = 19.sp
                 )
             }
         }
@@ -172,7 +198,7 @@ fun FaqItem(question: String, answer: String) {
 private fun sendEmail(context: Context, email: String) {
     val intent = Intent(Intent.ACTION_SENDTO).apply {
         data = Uri.parse("mailto:$email")
-        putExtra(Intent.EXTRA_SUBJECT, "Soporte Técnico - Vecino Seguro")
+        putExtra(Intent.EXTRA_SUBJECT, "Soporte Técnico - Chaclacayo Seguro")
     }
     try {
         context.startActivity(intent)

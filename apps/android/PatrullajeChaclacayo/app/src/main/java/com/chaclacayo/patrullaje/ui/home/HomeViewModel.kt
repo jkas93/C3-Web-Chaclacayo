@@ -52,9 +52,9 @@ class HomeViewModel @Inject constructor(
     private val _emergenciaActivaId = MutableStateFlow<String?>(null)
     val emergenciaActivaId: StateFlow<String?> = _emergenciaActivaId.asStateFlow()
 
-    // T7: Evento que se emite cuando se detecta una NUEVA emergencia asignada
-    private val _nuevaEmergenciaEvent = MutableSharedFlow<String>()
-    val nuevaEmergenciaEvent: SharedFlow<String> = _nuevaEmergenciaEvent.asSharedFlow()
+    // T7: Evento que se emite cuando se detecta una NUEVA emergencia asignada (id to esCoaccion)
+    private val _nuevaEmergenciaEvent = MutableSharedFlow<Pair<String, Boolean>>()
+    val nuevaEmergenciaEvent: SharedFlow<Pair<String, Boolean>> = _nuevaEmergenciaEvent.asSharedFlow()
 
     // P2: Evento para iniciar/detener telemetría
     private val _telemetriaEvent = MutableSharedFlow<Boolean>()
@@ -122,13 +122,15 @@ class HomeViewModel @Inject constructor(
                             estado in listOf("DESPACHADA", "EN_SITIO", "COACCION")
                         }
                         val newId = active?.id
+                        val isCoaccion = (active?.getBoolean("esCoaccion") == true) ||
+                            (active?.getString("estado") == "COACCION")
                         val previousId = _emergenciaActivaId.value
                         _emergenciaActivaId.value = newId
 
-                        // T7: Si aparece una emergencia que antes no existía → notificar UI
+                        // T7: Si aparece una emergencia que antes no existía → notificar UI (sigilo en coacción)
                         if (newId != null && newId != previousId) {
                             viewModelScope.launch {
-                                _nuevaEmergenciaEvent.emit(newId)
+                                _nuevaEmergenciaEvent.emit(newId to isCoaccion)
                             }
                         }
                     }

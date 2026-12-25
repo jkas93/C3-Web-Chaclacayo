@@ -21,8 +21,8 @@ class SincronizarPendientesUseCase @Inject constructor(
         val pendientes = db.emergenciaDao().getPendingOutbox()
         for (emergencia in pendientes) {
             try {
-                val sincronizada = firestoreService.createEmergencia(emergencia)
-                if (sincronizada) {
+                val serverEmergenciaId = firestoreService.createEmergencia(emergencia)
+                if (!serverEmergenciaId.isNullOrBlank()) {
                     db.emergenciaDao().delete(emergencia)
                 } else {
                     // Conservar alerta para el siguiente ciclo; nunca perder un SOS por falso OK.

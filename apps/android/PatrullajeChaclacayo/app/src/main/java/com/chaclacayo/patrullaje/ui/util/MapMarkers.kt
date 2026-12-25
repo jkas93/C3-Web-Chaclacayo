@@ -69,47 +69,57 @@ object MapMarkers {
     }
 
     /**
-     * Marcador de emergencia SOS — Círculo rojo pulsante con "SOS"
+     * Marcador de emergencia diferenciado por servicio y coacción.
      */
-    fun createSOSMarker(): BitmapDescriptor {
-        val size = 120
+    fun createEmergenciaMarker(tipo: String, isCoaccion: Boolean): BitmapDescriptor {
+        val size = 124
         val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
 
-        // Halo exterior rojo (efecto de urgencia)
+        val (coreHex, badgeLabel) = when {
+            isCoaccion -> "#6D28D9" to "!"
+            tipo == "SALUD" -> "#0F8B8D" to "+"
+            tipo == "BOMBEROS" -> "#E56A1C" to "B"
+            else -> "#D92D3C" to "SOS"
+        }
+        val coreColor = Color.parseColor(coreHex)
+
         val haloPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.argb(80, 224, 40, 40)
+            color = coreColor
+            alpha = 72
             style = Paint.Style.FILL
         }
         canvas.drawCircle(size / 2f, size / 2f, size / 2f - 2f, haloPaint)
 
-        // Círculo rojo sólido
         val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.parseColor("#D32F2F") // Rojo emergencia
+            color = coreColor
             style = Paint.Style.FILL
         }
         canvas.drawCircle(size / 2f, size / 2f, size / 2f - 14f, bgPaint)
 
-        // Borde blanco
         val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.WHITE
             style = Paint.Style.STROKE
-            strokeWidth = 3f
+            strokeWidth = 4f
         }
         canvas.drawCircle(size / 2f, size / 2f, size / 2f - 14f, borderPaint)
 
-        // Texto "SOS"
         val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.WHITE
-            textSize = 32f
+            textSize = if (badgeLabel.length == 1) 42f else 30f
             typeface = Typeface.DEFAULT_BOLD
             textAlign = Paint.Align.CENTER
-            letterSpacing = 0.05f
         }
-        canvas.drawText("SOS", size / 2f, size / 2f + 11f, textPaint)
+        val baseline = size / 2f - (textPaint.descent() + textPaint.ascent()) / 2f
+        canvas.drawText(badgeLabel, size / 2f, baseline, textPaint)
 
         return BitmapDescriptorFactory.fromBitmap(bitmap)
     }
+
+    /**
+     * Marcador de emergencia SOS genérico (delegado por compatibilidad).
+     */
+    fun createSOSMarker(): BitmapDescriptor = createEmergenciaMarker("POLICIA", isCoaccion = false)
 
     /**
      * Crea el path de una estrella de N puntas.

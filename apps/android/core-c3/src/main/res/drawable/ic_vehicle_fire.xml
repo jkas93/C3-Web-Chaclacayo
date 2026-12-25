@@ -1,0 +1,33 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <!-- North-facing Peruvian Bomberos 116 Fire Engine -->
+    <path
+        android:fillColor="#E56A1C"
+        android:strokeColor="#7C2D12"
+        android:strokeWidth="1.8"
+        android:pathData="M17.8,5H30.2C32.8,5 35,7.2 35,9.8V38.2C35,40.8 32.8,43 30.2,43H17.8C15.2,43 13,40.8 13,38.2V9.8C13,7.2 15.2,5 17.8,5Z" />
+    <path
+        android:fillColor="#D92D3C"
+        android:pathData="M13.9,9.5C13.9,7.2 15.8,5.9 18.2,5.9H29.8C32.2,5.9 34.1,7.2 34.1,9.5V17H13.9V9.5Z" />
+    <path
+        android:fillColor="#FFF8E8"
+        android:pathData="M15.5,6.6h4v2h-4zM28.5,6.6h4v2h-4z" />
+    <path
+        android:fillColor="#152033"
+        android:pathData="M16,10.2h16v4.8h-16z" />
+    <path
+        android:fillColor="#E49B24"
+        android:pathData="M16.5,16h15v2.6h-15z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M21,16h6v2.6h-6z" />
+    <path
+        android:fillColor="#F1F5F9"
+        android:pathData="M19.2,20.5h2v20h-2zM26.8,20.5h2v20h-2z" />
+    <path
+        android:fillColor="#E2E8F0"
+        android:pathData="M20.5,23.5h7v1.6h-7zM20.5,27.5h7v1.6h-7zM20.5,31.5h7v1.6h-7zM20.5,35.5h7v1.6h-7z" />
+</vector>

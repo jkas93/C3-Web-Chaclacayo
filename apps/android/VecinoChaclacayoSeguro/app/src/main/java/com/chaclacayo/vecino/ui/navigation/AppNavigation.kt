@@ -1,30 +1,51 @@
 package com.chaclacayo.vecino.ui.navigation
 
-import androidx.compose.foundation.layout.padding
+import android.app.Activity
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.background
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material3.Icon
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
-import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Modifier
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.core.view.WindowCompat
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavType
@@ -34,8 +55,8 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.chaclacayo.vecino.data.remote.AuthService
-import com.chaclacayo.vecino.ui.auth.LoginScreen
 import com.chaclacayo.vecino.ui.auth.InitialAccessKeyScreen
+import com.chaclacayo.vecino.ui.auth.LoginScreen
 import com.chaclacayo.vecino.ui.auth.PinVerificationScreen
 import com.chaclacayo.vecino.ui.estado.EstadoEmergenciaScreen
 import com.chaclacayo.vecino.ui.home.HomeScreen
@@ -46,15 +67,26 @@ import com.chaclacayo.vecino.ui.perfil.options.NotificacionesScreen
 import com.chaclacayo.vecino.ui.perfil.options.PrivacidadScreen
 import com.chaclacayo.vecino.ui.perfil.options.SoporteScreen
 import com.chaclacayo.vecino.ui.sigilo.FakeShutdownScreen
-import com.chaclacayo.vecino.ui.theme.C3Cyan
-import com.chaclacayo.vecino.ui.theme.Navy900
+import com.chaclacayo.vecino.ui.theme.BgApp
+import com.chaclacayo.vecino.ui.theme.BorderStrong
+import com.chaclacayo.vecino.ui.theme.BrandInkOnPrimary
+import com.chaclacayo.vecino.ui.theme.BrandPrimary
+import com.chaclacayo.vecino.ui.theme.C3Border
+import com.chaclacayo.vecino.ui.theme.C3Elevation
+import com.chaclacayo.vecino.ui.theme.SurfaceCard
 import com.chaclacayo.vecino.ui.theme.TextSecondary
-import com.chaclacayo.vecino.ui.theme.White
+
+private data class VecinoNavTab(
+    val route: String,
+    val label: String,
+    val outlineIcon: ImageVector,
+    val filledIcon: ImageVector
+)
 
 @Composable
 fun AppNavigation(authService: AuthService) {
     val navController = rememberNavController()
-    
+
     val hasValidSession = authService.getCurrentUserUid() != null && authService.getLoggedDni() != null
     val startDest = when {
         !hasValidSession -> "login"
@@ -64,78 +96,38 @@ fun AppNavigation(authService: AuthService) {
 
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = navBackStackEntry?.destination
+    val currentRoute = currentDestination?.route
 
-    val bottomNavItems = listOf(
-        Triple("home", "Inicio", Icons.Default.Home),
-        Triple("historial", "Historial", Icons.AutoMirrored.Filled.List),
-        Triple("perfil", "Perfil", Icons.Default.Person)
-    )
+    val bottomNavItems = remember {
+        listOf(
+            VecinoNavTab("home", "Inicio", Icons.Outlined.Home, Icons.Filled.Home),
+            VecinoNavTab("historial", "Historial", Icons.Outlined.History, Icons.Filled.History),
+            VecinoNavTab("perfil", "Perfil", Icons.Outlined.Person, Icons.Filled.Person)
+        )
+    }
 
-    val showBottomNav = currentDestination?.route in listOf("home", "historial", "perfil")
-
-    Scaffold(
-        bottomBar = {
-            if (showBottomNav) {
-                NavigationBar(
-                    containerColor = Navy900,
-                    tonalElevation = 8.dp
-                ) {
-                    bottomNavItems.forEach { item ->
-                        val selected = currentDestination?.hierarchy?.any { it.route == item.first } == true
-                        NavigationBarItem(
-                            icon = {
-                                Column(
-                                    horizontalAlignment = Alignment.CenterHorizontally
-                                ) {
-                                    if (selected) {
-                                        Box(
-                                            modifier = Modifier
-                                                .width(32.dp)
-                                                .height(3.dp)
-                                                .background(
-                                                    C3Cyan,
-                                                    RoundedCornerShape(percent = 50)
-                                                )
-                                        )
-                                        Spacer(modifier = Modifier.height(4.dp))
-                                    } else {
-                                        Spacer(modifier = Modifier.height(7.dp))
-                                    }
-                                    Icon(item.third, contentDescription = item.second)
-                                }
-                            },
-                            label = {
-                                Text(
-                                    text = item.second,
-                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-                                    color = if (selected) White else TextSecondary
-                                )
-                            },
-                            selected = selected,
-                            onClick = {
-                                navController.navigate(item.first) {
-                                    popUpTo(navController.graph.findStartDestination().id) {
-                                        saveState = true
-                                    }
-                                    launchSingleTop = true
-                                    restoreState = true
-                                }
-                            },
-                            colors = NavigationBarItemDefaults.colors(
-                                selectedIconColor = C3Cyan,
-                                unselectedIconColor = TextSecondary,
-                                indicatorColor = Color.Transparent
-                            )
-                        )
-                    }
-                }
+    val showBottomNav = currentRoute in listOf("home", "historial", "perfil")
+    val isStealth = currentRoute == "sigilo"
+    val view = LocalView.current
+    if (!view.isInEditMode) {
+        SideEffect {
+            val window = (view.context as Activity).window
+            WindowCompat.getInsetsController(window, view).apply {
+                isAppearanceLightStatusBars = !isStealth
+                isAppearanceLightNavigationBars = !isStealth
             }
         }
-    ) { paddingValues ->
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(if (isStealth) Color.Black else BgApp)
+    ) {
         NavHost(
-            navController = navController, 
+            navController = navController,
             startDestination = startDest,
-            modifier = Modifier.padding(paddingValues)
+            modifier = Modifier.fillMaxSize()
         ) {
             composable("login") {
                 LoginScreen(
@@ -174,7 +166,11 @@ fun AppNavigation(authService: AuthService) {
                 HomeScreen(navController = navController)
             }
             composable("historial") {
-                HistorialScreen()
+                HistorialScreen(
+                    onOpenEstado = { emergenciaId ->
+                        navController.navigate("estado/$emergenciaId")
+                    }
+                )
             }
             composable("perfil") {
                 PerfilScreen(
@@ -216,7 +212,95 @@ fun AppNavigation(authService: AuthService) {
                 arguments = listOf(navArgument("emergenciaId") { type = NavType.StringType })
             ) { backStackEntry ->
                 val emergenciaId = backStackEntry.arguments?.getString("emergenciaId") ?: ""
-                EstadoEmergenciaScreen(emergenciaId = emergenciaId)
+                EstadoEmergenciaScreen(
+                    emergenciaId = emergenciaId,
+                    onBack = { navController.popBackStack() }
+                )
+            }
+        }
+
+        if (showBottomNav) {
+            VecinoFloatingNavIsland(
+                tabs = bottomNavItems,
+                isSelected = { route -> currentDestination?.hierarchy?.any { it.route == route } == true },
+                onSelect = { route ->
+                    navController.navigate(route) {
+                        popUpTo(navController.graph.findStartDestination().id) {
+                            saveState = true
+                        }
+                        launchSingleTop = true
+                        restoreState = true
+                    }
+                },
+                modifier = Modifier.align(Alignment.BottomCenter)
+            )
+        }
+    }
+}
+
+@Composable
+private fun VecinoFloatingNavIsland(
+    tabs: List<VecinoNavTab>,
+    isSelected: (String) -> Boolean,
+    onSelect: (String) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        modifier = modifier
+            .fillMaxWidth()
+            .navigationBarsPadding()
+            .padding(horizontal = 16.dp, vertical = 14.dp)
+            .height(60.dp),
+        shape = CircleShape,
+        color = SurfaceCard.copy(alpha = 0.96f),
+        border = BorderStroke(C3Border.Strong, BorderStrong),
+        shadowElevation = C3Elevation.NavIsland
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            tabs.forEach { tab ->
+                val selected = isSelected(tab.route)
+                val bg = if (selected) BrandPrimary else Color.Transparent
+                val ink = if (selected) BrandInkOnPrimary else TextSecondary
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .clip(CircleShape)
+                        .background(bg)
+                        .semantics {
+                            this.selected = selected
+                            contentDescription = tab.label
+                        }
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                            role = Role.Tab,
+                            onClick = { onSelect(tab.route) }
+                        ),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    Icon(
+                        imageVector = if (selected) tab.filledIcon else tab.outlineIcon,
+                        contentDescription = null,
+                        tint = ink,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        text = tab.label,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = ink,
+                        maxLines = 1
+                    )
+                }
             }
         }
     }

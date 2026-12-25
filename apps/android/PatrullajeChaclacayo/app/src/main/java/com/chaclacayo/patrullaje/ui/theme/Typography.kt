@@ -5,89 +5,107 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.googlefonts.Font
-import androidx.compose.ui.text.googlefonts.GoogleFont
 import androidx.compose.ui.unit.sp
+import com.chaclacayo.c3.core.theme.C3InterFontFamily
+import com.chaclacayo.c3.core.theme.C3MonoFontFamily
+import com.chaclacayo.c3.core.theme.C3TabularNumberStyle as CoreTabularNumberStyle
 import com.chaclacayo.patrullaje.R
 
-private val provider = GoogleFont.Provider(
-    providerAuthority = "com.google.android.gms.fonts",
-    providerPackage = "com.google.android.gms",
-    certificates = R.array.com_google_android_gms_fonts_certs
+val PlusJakartaSansFontFamily = FontFamily(
+    Font(resId = R.font.plus_jakarta_sans_regular, weight = FontWeight.Normal),
+    Font(resId = R.font.plus_jakarta_sans_medium, weight = FontWeight.Medium),
+    Font(resId = R.font.plus_jakarta_sans_semibold, weight = FontWeight.SemiBold),
+    Font(resId = R.font.plus_jakarta_sans_bold, weight = FontWeight.Bold),
+    Font(resId = R.font.plus_jakarta_sans_extrabold, weight = FontWeight.ExtraBold)
 )
 
-private val interFont = GoogleFont("Inter")
+val InterFontFamily = C3InterFontFamily
+val MonoFontFamily = C3MonoFontFamily
 
-val InterFontFamily = FontFamily(
-    Font(googleFont = interFont, fontProvider = provider, weight = FontWeight.Normal),
-    Font(googleFont = interFont, fontProvider = provider, weight = FontWeight.Medium),
-    Font(googleFont = interFont, fontProvider = provider, weight = FontWeight.SemiBold),
-    Font(googleFont = interFont, fontProvider = provider, weight = FontWeight.Bold),
-    Font(googleFont = interFont, fontProvider = provider, weight = FontWeight.ExtraBold),
+val C3TabularNumberStyle: TextStyle = CoreTabularNumberStyle
+val C3DisplayNumberStyle = TextStyle(
+    fontFamily = PlusJakartaSansFontFamily,
+    fontWeight = FontWeight.ExtraBold,
+    fontFeatureSettings = "tnum",
+    letterSpacing = (-0.8).sp
 )
 
 val AppTypography = Typography(
-    headlineLarge = TextStyle(
-        fontFamily = InterFontFamily,
+    displaySmall = TextStyle(
+        fontFamily = PlusJakartaSansFontFamily,
         fontWeight = FontWeight.ExtraBold,
-        fontSize = 32.sp,
+        fontSize = 36.sp,
         lineHeight = 40.sp,
-        letterSpacing = (-0.5).sp
+        letterSpacing = (-1.0).sp
+    ),
+    headlineLarge = TextStyle(
+        fontFamily = PlusJakartaSansFontFamily,
+        fontWeight = FontWeight.ExtraBold,
+        fontSize = 29.sp,
+        lineHeight = 34.sp,
+        letterSpacing = (-0.6).sp
     ),
     headlineMedium = TextStyle(
-        fontFamily = InterFontFamily,
-        fontWeight = FontWeight.Bold,
-        fontSize = 28.sp,
-        lineHeight = 36.sp,
-        letterSpacing = (-0.25).sp
+        fontFamily = PlusJakartaSansFontFamily,
+        fontWeight = FontWeight.ExtraBold,
+        fontSize = 24.sp,
+        lineHeight = 29.sp,
+        letterSpacing = (-0.4).sp
     ),
     titleLarge = TextStyle(
-        fontFamily = InterFontFamily,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 22.sp,
-        lineHeight = 28.sp,
-        letterSpacing = 0.sp
+        fontFamily = PlusJakartaSansFontFamily,
+        fontWeight = FontWeight.ExtraBold,
+        fontSize = 20.sp,
+        lineHeight = 25.sp,
+        letterSpacing = (-0.3).sp
     ),
     titleMedium = TextStyle(
-        fontFamily = InterFontFamily,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 16.sp,
-        lineHeight = 24.sp,
-        letterSpacing = 0.15.sp
+        fontFamily = PlusJakartaSansFontFamily,
+        fontWeight = FontWeight.Bold,
+        fontSize = 17.sp,
+        lineHeight = 22.sp,
+        letterSpacing = (-0.2).sp
     ),
     bodyLarge = TextStyle(
         fontFamily = InterFontFamily,
         fontWeight = FontWeight.Normal,
-        fontSize = 16.sp,
-        lineHeight = 24.sp,
-        letterSpacing = 0.5.sp
+        fontSize = 15.sp,
+        lineHeight = 22.sp,
+        letterSpacing = 0.sp
     ),
     bodyMedium = TextStyle(
         fontFamily = InterFontFamily,
         fontWeight = FontWeight.Normal,
         fontSize = 14.sp,
         lineHeight = 20.sp,
-        letterSpacing = 0.25.sp
+        letterSpacing = 0.sp
     ),
     bodySmall = TextStyle(
         fontFamily = InterFontFamily,
         fontWeight = FontWeight.Normal,
         fontSize = 12.sp,
-        lineHeight = 16.sp,
-        letterSpacing = 0.4.sp
-    ),
-    labelLarge = TextStyle(
-        fontFamily = InterFontFamily,
-        fontWeight = FontWeight.Bold,
-        fontSize = 14.sp,
-        lineHeight = 20.sp,
+        lineHeight = 17.sp,
         letterSpacing = 0.1.sp
     ),
+    labelLarge = TextStyle(
+        fontFamily = PlusJakartaSansFontFamily,
+        fontWeight = FontWeight.Bold,
+        fontSize = 15.sp,
+        lineHeight = 20.sp,
+        letterSpacing = (-0.1).sp
+    ),
     labelMedium = TextStyle(
-        fontFamily = InterFontFamily,
-        fontWeight = FontWeight.Medium,
+        fontFamily = PlusJakartaSansFontFamily,
+        fontWeight = FontWeight.Bold,
         fontSize = 12.sp,
         lineHeight = 16.sp,
-        letterSpacing = 0.5.sp
+        letterSpacing = 0.15.sp
     ),
+    labelSmall = TextStyle(
+        fontFamily = PlusJakartaSansFontFamily,
+        fontWeight = FontWeight.Bold,
+        fontSize = 11.sp,
+        lineHeight = 14.sp,
+        letterSpacing = 0.4.sp
+    )
 )

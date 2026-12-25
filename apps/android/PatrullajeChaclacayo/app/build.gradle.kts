@@ -18,6 +18,13 @@ if (hasGoogleServicesJson || isAssembleOrBundle) {
     apply(plugin = libs.plugins.google.services.get().pluginId)
 }
 
+val localProperties = Properties()
+val localPropertiesFile = rootProject.file("local.properties").takeIf { it.exists() }
+    ?: rootProject.file("../local.properties")
+if (localPropertiesFile.exists()) {
+    localProperties.load(localPropertiesFile.inputStream())
+}
+
 android {
     namespace = "com.chaclacayo.patrullaje"
     compileSdk = 35
@@ -34,31 +41,34 @@ android {
             useSupportLibrary = true
         }
 
-        val localProperties = Properties()
-        val localPropertiesFile = rootProject.file("local.properties")
-        if (localPropertiesFile.exists()) {
-            localProperties.load(localPropertiesFile.inputStream())
-        }
-        val mapsKey = localProperties.getProperty("MAPS_API_KEY") ?: ""
-        
+        val mapsKey = System.getenv("MAPS_API_KEY")
+            ?: (project.findProperty("MAPS_API_KEY") as String?)
+            ?: localProperties.getProperty("MAPS_API_KEY")
+            ?: ""
+
         buildConfigField("String", "MAPS_API_KEY", "\"$mapsKey\"")
         manifestPlaceholders["MAPS_API_KEY"] = mapsKey
     }
 
     signingConfigs {
-        val localProperties = Properties()
-        val localPropertiesFile = rootProject.file("local.properties")
-        if (localPropertiesFile.exists()) {
-            localProperties.load(localPropertiesFile.inputStream())
+        val storePath = System.getenv("RELEASE_STORE_FILE")
+            ?: (project.findProperty("RELEASE_STORE_FILE") as String?)
+            ?: localProperties.getProperty("RELEASE_STORE_FILE")
+        val storeFileObj = storePath?.let { path ->
+            localPropertiesFile.parentFile?.resolve(path)?.takeIf { it.exists() } ?: rootProject.file(path)
         }
-        val storePath = localProperties.getProperty("RELEASE_STORE_FILE")
-        val storeFileObj = storePath?.let { rootProject.file(it) }
         if (storeFileObj != null && storeFileObj.exists()) {
             create("release") {
                 storeFile = storeFileObj
-                storePassword = localProperties.getProperty("RELEASE_STORE_PASSWORD")
-                keyAlias = localProperties.getProperty("RELEASE_KEY_ALIAS")
-                keyPassword = localProperties.getProperty("RELEASE_KEY_PASSWORD")
+                storePassword = System.getenv("RELEASE_STORE_PASSWORD")
+                    ?: (project.findProperty("RELEASE_STORE_PASSWORD") as String?)
+                    ?: localProperties.getProperty("RELEASE_STORE_PASSWORD")
+                keyAlias = System.getenv("RELEASE_KEY_ALIAS")
+                    ?: (project.findProperty("RELEASE_KEY_ALIAS") as String?)
+                    ?: localProperties.getProperty("RELEASE_KEY_ALIAS")
+                keyPassword = System.getenv("RELEASE_KEY_PASSWORD")
+                    ?: (project.findProperty("RELEASE_KEY_PASSWORD") as String?)
+                    ?: localProperties.getProperty("RELEASE_KEY_PASSWORD")
             }
         }
     }

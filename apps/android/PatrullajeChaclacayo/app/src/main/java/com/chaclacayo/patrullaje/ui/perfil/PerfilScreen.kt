@@ -1,50 +1,96 @@
 package com.chaclacayo.patrullaje.ui.perfil
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.LocalPolice
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.automirrored.filled.Logout
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.PhotoCamera
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import androidx.compose.foundation.clickable
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.draw.clip
-import coil.compose.AsyncImage
 import android.graphics.ImageDecoder
 import android.os.Build
 import android.provider.MediaStore
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import com.chaclacayo.patrullaje.ui.theme.AlertRed
-import com.chaclacayo.patrullaje.ui.theme.BackgroundDark
-import com.chaclacayo.patrullaje.ui.theme.BorderDark
-import com.chaclacayo.patrullaje.ui.theme.C3Cyan
-import com.chaclacayo.patrullaje.ui.theme.Navy900
-import com.chaclacayo.patrullaje.ui.theme.PrimaryBlue
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Logout
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.PhotoCamera
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import coil.compose.AsyncImage
+import com.chaclacayo.patrullaje.ui.theme.AlertRedSoft
+import com.chaclacayo.patrullaje.ui.theme.AlertRedText
+import com.chaclacayo.patrullaje.ui.theme.BgApp
+import com.chaclacayo.patrullaje.ui.theme.BorderInput
+import com.chaclacayo.patrullaje.ui.theme.BorderSubtle
+import com.chaclacayo.patrullaje.ui.theme.BrandPrimary
+import com.chaclacayo.patrullaje.ui.theme.BrandSoft
+import com.chaclacayo.patrullaje.ui.theme.C3DisplayNumberStyle
+import com.chaclacayo.patrullaje.ui.theme.C3Shapes
+import com.chaclacayo.patrullaje.ui.theme.C3TabularNumberStyle
+import com.chaclacayo.patrullaje.ui.theme.StateCancelled
 import com.chaclacayo.patrullaje.ui.theme.SuccessGreen
-import com.chaclacayo.patrullaje.ui.theme.SurfaceDark
-import com.chaclacayo.patrullaje.ui.theme.SurfaceRaised
-import com.chaclacayo.patrullaje.ui.theme.TextMuted
-import com.chaclacayo.patrullaje.ui.theme.WarningOrange
+import com.chaclacayo.patrullaje.ui.theme.SuccessGreenSoft
+import com.chaclacayo.patrullaje.ui.theme.SurfaceCard
+import com.chaclacayo.patrullaje.ui.theme.SurfaceInput
+import com.chaclacayo.patrullaje.ui.theme.SurfaceSubtle
+import com.chaclacayo.patrullaje.ui.theme.TextPrimary
+import com.chaclacayo.patrullaje.ui.theme.TextSecondary
+import com.chaclacayo.patrullaje.ui.theme.WarningAmberSoft
+import com.chaclacayo.patrullaje.ui.theme.WarningText
+import com.chaclacayo.patrullaje.ui.theme.resolvePatrolServiceMeta
 
 @Composable
 fun PerfilScreen(
@@ -56,7 +102,19 @@ fun PerfilScreen(
     var showLogoutDialog by remember { mutableStateOf(false) }
     var showChangePinDialog by remember { mutableStateOf(false) }
     var newPin by remember { mutableStateOf("") }
+    var showPinText by remember { mutableStateOf(false) }
     val context = LocalContext.current
+    val serviceMeta = resolvePatrolServiceMeta(uiState.tipoServicio.ifBlank { "POLICIA" })
+
+    LaunchedEffect(uiState.pinChangeMessage) {
+        if (uiState.pinChangeMessage == "PIN actualizado correctamente") {
+            Toast.makeText(context, "PIN actualizado correctamente", Toast.LENGTH_SHORT).show()
+            newPin = ""
+            showPinText = false
+            showChangePinDialog = false
+            viewModel.clearPinMessage()
+        }
+    }
 
     val photoPickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent()
@@ -78,55 +136,83 @@ fun PerfilScreen(
     }
 
     if (showChangePinDialog) {
+        val trimmedPin = newPin.trim()
+        val pinValid = trimmedPin.length >= 6
         AlertDialog(
-            onDismissRequest = { 
+            onDismissRequest = {
                 showChangePinDialog = false
                 viewModel.clearPinMessage()
             },
-            title = { Text("Cambiar PIN de Acceso", fontWeight = FontWeight.Bold) },
+            containerColor = SurfaceCard,
+            shape = C3Shapes.Panel,
+            titleContentColor = TextPrimary,
+            textContentColor = TextSecondary,
+            title = { Text("Cambiar PIN de acceso", fontWeight = FontWeight.ExtraBold) },
             text = {
-                Column {
-                    Text("Ingrese su nuevo PIN o contraseña:")
-                    Spacer(modifier = Modifier.height(8.dp))
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Ingrese su nueva contraseña o PIN (mínimo 6 caracteres):", fontSize = 13.5.sp)
                     OutlinedTextField(
                         value = newPin,
                         onValueChange = { newPin = it },
+                        placeholder = { Text("Mínimo 6 caracteres", color = TextSecondary, fontSize = 14.sp) },
                         singleLine = true,
-                        visualTransformation = PasswordVisualTransformation(),
-                        modifier = Modifier.fillMaxWidth()
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                        visualTransformation = if (showPinText) VisualTransformation.None else PasswordVisualTransformation(),
+                        trailingIcon = {
+                            IconButton(
+                                onClick = { showPinText = !showPinText },
+                                modifier = Modifier.size(48.dp)
+                            ) {
+                                Icon(
+                                    imageVector = if (showPinText) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                                    contentDescription = if (showPinText) "Ocultar PIN" else "Mostrar PIN",
+                                    tint = TextSecondary
+                                )
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = C3Shapes.Control,
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedContainerColor = Color.White,
+                            unfocusedContainerColor = SurfaceInput,
+                            focusedBorderColor = BrandPrimary,
+                            unfocusedBorderColor = BorderInput,
+                            focusedTextColor = TextPrimary,
+                            unfocusedTextColor = TextPrimary,
+                            cursorColor = BrandPrimary
+                        )
                     )
-                    if (uiState.pinChangeMessage != null) {
-                        Spacer(modifier = Modifier.height(8.dp))
+                    if (newPin.isNotEmpty() && !pinValid) {
+                        Text("Debe tener al menos 6 caracteres.", color = WarningText, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    }
+                    uiState.pinChangeMessage?.let { msg ->
                         Text(
-                            text = uiState.pinChangeMessage!!,
-                            color = if (uiState.pinChangeMessage!!.startsWith("Error")) Color.Red else Color(0xFF4CAF50),
-                            fontSize = 12.sp
+                            text = msg,
+                            color = if (msg.startsWith("Error")) AlertRedText else SuccessGreen,
+                            fontSize = 12.5.sp,
+                            fontWeight = FontWeight.SemiBold
                         )
                     }
                 }
             },
             confirmButton = {
                 TextButton(
-                    onClick = {
-                        if (newPin.isNotBlank()) {
-                            viewModel.changePin(newPin)
-                        }
-                    },
-                    enabled = !uiState.isChangingPin && newPin.isNotBlank()
+                    onClick = { if (pinValid) viewModel.changePin(trimmedPin) },
+                    enabled = !uiState.isChangingPin && pinValid
                 ) {
                     if (uiState.isChangingPin) {
-                        CircularProgressIndicator(modifier = Modifier.size(16.dp), color = Color(0xFF1976D2))
+                        CircularProgressIndicator(modifier = Modifier.size(16.dp), color = BrandPrimary, strokeWidth = 2.dp)
                     } else {
-                        Text("CAMBIAR", fontWeight = FontWeight.Bold, color = Color(0xFF1976D2))
+                        Text("Cambiar", fontWeight = FontWeight.Bold, color = BrandPrimary)
                     }
                 }
             },
             dismissButton = {
-                TextButton(onClick = { 
-                    showChangePinDialog = false 
+                TextButton(onClick = {
+                    showChangePinDialog = false
                     viewModel.clearPinMessage()
                 }) {
-                    Text("CANCELAR", color = Color.Gray)
+                    Text("Cancelar", color = TextSecondary, fontWeight = FontWeight.Bold)
                 }
             }
         )
@@ -135,7 +221,11 @@ fun PerfilScreen(
     if (showLogoutDialog) {
         AlertDialog(
             onDismissRequest = { showLogoutDialog = false },
-            title = { Text("Finalizar Turno", fontWeight = FontWeight.Bold) },
+            containerColor = SurfaceCard,
+            shape = C3Shapes.Panel,
+            titleContentColor = TextPrimary,
+            textContentColor = TextSecondary,
+            title = { Text("Finalizar turno", fontWeight = FontWeight.ExtraBold) },
             text = { Text("¿Está seguro que desea finalizar su turno y cerrar sesión? Dejará de recibir alertas de emergencia.") },
             confirmButton = {
                 TextButton(
@@ -144,209 +234,285 @@ fun PerfilScreen(
                         viewModel.logout(onNavigateOut)
                     }
                 ) {
-                    Text("SÍ, FINALIZAR", color = Color(0xFFE02828), fontWeight = FontWeight.Bold)
+                    Text("Sí, finalizar", color = AlertRedText, fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showLogoutDialog = false }) {
-                    Text("CANCELAR", color = Color.Gray)
+                    Text("Cancelar", color = TextSecondary, fontWeight = FontWeight.Bold)
                 }
             }
         )
     }
 
-    Box(
+    Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(BackgroundDark)
+            .background(BgApp)
+            .statusBarsPadding()
+            .navigationBarsPadding()
+            .verticalScroll(scrollState)
+            .padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 104.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(260.dp)
-                .background(
-                    Brush.verticalGradient(
-                        colors = listOf(Navy900, PrimaryBlue, BackgroundDark)
-                    )
-                )
-        )
-
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 24.dp)
-                .verticalScroll(scrollState),
-            horizontalAlignment = Alignment.CenterHorizontally
+        // Cabecera limpia con foto interactiva
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 2.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(15.dp)
         ) {
-            Spacer(modifier = Modifier.height(64.dp))
-
-            // Avatar
-            Surface(
-                shape = CircleShape,
-                color = Color.White,
-                shadowElevation = 8.dp,
-                modifier = Modifier
-                    .size(120.dp)
-                    .clickable { photoPickerLauncher.launch("image/*") }
-            ) {
-                Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-                    if (uiState.fotoUrl != null) {
-                        AsyncImage(
-                            model = uiState.fotoUrl,
-                            contentDescription = "Avatar",
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.fillMaxSize().clip(CircleShape)
-                        )
-                    } else {
-                        Icon(
-                            Icons.Default.Person,
-                            contentDescription = "Avatar",
-                            modifier = Modifier.size(80.dp),
-                            tint = Color.LightGray
-                        )
-                    }
-                    if (uiState.isUploadingPhoto) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .background(Color.Black.copy(alpha = 0.4f)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            CircularProgressIndicator(color = Color.White, modifier = Modifier.size(24.dp))
-                        }
-                    } else {
-                        Box(
-                            modifier = Modifier
-                                .align(Alignment.BottomEnd)
-                                .offset(x = (-4).dp, y = (-4).dp)
-                                .size(28.dp)
-                                .background(Color(0xFF1976D2), CircleShape),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(Icons.Default.PhotoCamera, contentDescription = "Cambiar Foto", tint = Color.White, modifier = Modifier.size(16.dp))
-                        }
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            // Nombre y Rango
-            Text(
-                text = uiState.nombre.uppercase(),
-                fontSize = 24.sp,
-                fontWeight = FontWeight.ExtraBold,
-                color = Color.White
-            )
-            Text(
-                text = "C3 PATRULLAJE - ${uiState.tipoServicio}",
-                fontSize = 14.sp,
-                fontWeight = FontWeight.Medium,
-                color = Color.White.copy(alpha = 0.9f)
-            )
-
-            Spacer(modifier = Modifier.height(32.dp))
-
-            // Tarjeta de Identidad y Unidad
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(24.dp),
-                color = SurfaceDark,
-                border = androidx.compose.foundation.BorderStroke(1.dp, BorderDark),
-                shadowElevation = 8.dp
-            ) {
-                Column(modifier = Modifier.padding(24.dp)) {
-                    Text("DATOS OPERATIVOS", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = TextMuted)
-                    Spacer(modifier = Modifier.height(16.dp))
-
-                    ProfileRowItem(label = "CIP / Identificación", value = uiState.cip)
-                    HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp), color = BorderDark)
-                    ProfileRowItem(label = "Unidad Asignada", value = uiState.unidad)
-                    HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp), color = BorderDark)
-                    ProfileRowItem(label = "Placa del Vehículo", value = uiState.placa)
-                }
-            }
-
-            uiState.photoMessage?.let { msg ->
-                Spacer(modifier = Modifier.height(12.dp))
-                Text(msg, color = AlertRed, fontSize = 12.sp)
-            }
-
-            Spacer(modifier = Modifier.height(24.dp))
-
-            // Tarjeta de Productividad
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(24.dp),
-                color = SurfaceDark,
-                border = androidx.compose.foundation.BorderStroke(1.dp, BorderDark),
-                shadowElevation = 8.dp
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(24.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween
+            Box(modifier = Modifier.size(76.dp)) {
+                Surface(
+                    shape = CircleShape,
+                    color = BrandSoft,
+                    border = BorderStroke(2.dp, BrandPrimary),
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .clickable { photoPickerLauncher.launch("image/*") }
                 ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("EMERGENCIAS", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = TextMuted)
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text("${uiState.emergenciasAtendidasHoy}", fontSize = 32.sp, fontWeight = FontWeight.ExtraBold, color = C3Cyan)
+                    Box(contentAlignment = Alignment.Center) {
+                        if (uiState.fotoUrl != null) {
+                            AsyncImage(
+                                model = uiState.fotoUrl,
+                                contentDescription = "Foto del efectivo operativo",
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize().clip(CircleShape)
+                            )
+                        } else {
+                            Icon(
+                                imageVector = Icons.Default.Person,
+                                contentDescription = "Foto del efectivo operativo",
+                                modifier = Modifier.size(38.dp),
+                                tint = BrandPrimary
+                            )
+                        }
+                        if (uiState.isUploadingPhoto) {
+                            Box(
+                                modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.45f)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                CircularProgressIndicator(color = Color.White, modifier = Modifier.size(22.dp), strokeWidth = 2.dp)
+                            }
+                        }
                     }
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("ESTADO", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = TextMuted)
-                        Spacer(modifier = Modifier.height(8.dp))
-                        val estadoColor = if (uiState.estado == "DISPONIBLE") SuccessGreen else if (uiState.estado == "EN_SERVICIO") WarningOrange else TextMuted
-                        Text(uiState.estado.replace("_", " "), fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, color = estadoColor, modifier = Modifier.padding(top = 10.dp))
+                }
+
+                if (!uiState.isUploadingPhoto) {
+                    Surface(
+                        shape = CircleShape,
+                        color = BrandPrimary,
+                        border = BorderStroke(2.dp, BgApp),
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .offset(x = 2.dp, y = 2.dp)
+                            .size(26.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Default.PhotoCamera,
+                                contentDescription = null,
+                                tint = Color.White,
+                                modifier = Modifier.size(13.dp)
+                            )
+                        }
                     }
                 }
             }
 
-            Spacer(modifier = Modifier.height(32.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = uiState.nombre.ifBlank { "Efectivo C3" },
+                    style = MaterialTheme.typography.titleLarge,
+                    fontSize = 21.sp,
+                    color = TextPrimary
+                )
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    text = "C3 Patrullaje · ${serviceMeta.label}",
+                    fontSize = 13.5.sp,
+                    color = TextSecondary
+                )
+            }
+        }
 
-            // Botón Cambiar PIN
+        // Tira compacta de productividad (3 columnas alineadas)
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = C3Shapes.Card,
+            color = SurfaceCard,
+            border = BorderStroke(1.dp, BorderSubtle),
+            shadowElevation = 3.dp
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(IntrinsicSize.Min)
+                    .padding(vertical = 16.dp, horizontal = 10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text(
+                        text = "EMERGENCIAS",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = TextSecondary
+                    )
+                    Text(
+                        text = "${uiState.emergenciasAtendidasHoy}",
+                        style = C3DisplayNumberStyle,
+                        fontSize = 26.sp,
+                        color = BrandPrimary
+                    )
+                }
+
+                Box(Modifier.width(1.dp).fillMaxHeight().background(BorderSubtle))
+
+                Column(
+                    modifier = Modifier.weight(1f),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text(
+                        text = "FRENADAS",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = TextSecondary
+                    )
+                    Text(
+                        text = "${uiState.frenadasBruscasTotales}",
+                        style = C3DisplayNumberStyle,
+                        fontSize = 26.sp,
+                        color = if (uiState.frenadasBruscasTotales > 0) WarningText else SuccessGreen
+                    )
+                }
+
+                Box(Modifier.width(1.dp).fillMaxHeight().background(BorderSubtle))
+
+                Column(
+                    modifier = Modifier.weight(1f),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text(
+                        text = "ESTADO",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = TextSecondary
+                    )
+                    val (statusBg, statusFg, statusText) = when (uiState.estado) {
+                        "DISPONIBLE" -> Triple(SuccessGreenSoft, SuccessGreen, "Disponible")
+                        "EN_SERVICIO" -> Triple(WarningAmberSoft, WarningText, "En servicio")
+                        else -> Triple(SurfaceSubtle, StateCancelled, "Inactivo")
+                    }
+                    Surface(shape = C3Shapes.Pill, color = statusBg) {
+                        Text(
+                            text = statusText,
+                            color = statusFg,
+                            fontSize = 11.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
+                        )
+                    }
+                }
+            }
+        }
+
+        // Lista agrupada de identidad y unidad
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = C3Shapes.Card,
+            color = SurfaceCard,
+            border = BorderStroke(1.dp, BorderSubtle),
+            shadowElevation = 3.dp
+        ) {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                ProfileRowItem(label = "CIP / Identificación", value = uiState.cip, tabular = true)
+                HorizontalDivider(modifier = Modifier.padding(horizontal = 18.dp), color = BorderSubtle)
+                ProfileRowItem(label = "Unidad asignada", value = uiState.unidad, tabular = true)
+                HorizontalDivider(modifier = Modifier.padding(horizontal = 18.dp), color = BorderSubtle)
+                ProfileRowItem(label = "Placa del vehículo", value = uiState.placa, tabular = true)
+            }
+        }
+
+        uiState.photoMessage?.let { msg ->
+            Surface(
+                shape = C3Shapes.Control,
+                color = AlertRedSoft,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    text = msg,
+                    color = AlertRedText,
+                    fontSize = 12.5.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.weight(1f, fill = false))
+
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Button(
                 onClick = {
                     newPin = ""
+                    showPinText = false
                     viewModel.clearPinMessage()
                     showChangePinDialog = true
                 },
-                modifier = Modifier.fillMaxWidth().height(56.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = SurfaceRaised),
-                shape = RoundedCornerShape(16.dp),
-                border = androidx.compose.foundation.BorderStroke(1.dp, BorderDark)
+                modifier = Modifier.fillMaxWidth().height(50.dp),
+                shape = C3Shapes.Pill,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = SurfaceSubtle,
+                    contentColor = TextPrimary
+                ),
+                elevation = null
             ) {
-                Icon(Icons.Default.Lock, contentDescription = null, tint = C3Cyan)
-                Spacer(modifier = Modifier.width(12.dp))
-                Text("CAMBIAR PIN DE ACCESO", color = Color.White, fontWeight = FontWeight.Bold)
+                Icon(Icons.Default.Lock, contentDescription = null, tint = BrandPrimary, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(10.dp))
+                Text("Cambiar PIN de acceso", fontWeight = FontWeight.Bold, fontSize = 14.5.sp)
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
-
-            // Botón de Cierre de Sesión Seguro
             Button(
                 onClick = { showLogoutDialog = true },
-                modifier = Modifier.fillMaxWidth().height(64.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = AlertRed),
-                shape = RoundedCornerShape(16.dp),
-                elevation = ButtonDefaults.buttonElevation(defaultElevation = 4.dp)
+                modifier = Modifier.fillMaxWidth().height(54.dp),
+                shape = C3Shapes.Pill,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = AlertRedSoft,
+                    contentColor = AlertRedText
+                ),
+                elevation = null
             ) {
-                Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = null, tint = Color.White)
-                Spacer(modifier = Modifier.width(12.dp))
-                Text("FINALIZAR TURNO Y SALIR", color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 16.sp)
+                Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = null, tint = AlertRedText, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(10.dp))
+                Text("Finalizar turno y salir", fontWeight = FontWeight.ExtraBold, fontSize = 15.sp)
             }
-
-            Spacer(modifier = Modifier.height(64.dp))
         }
     }
 }
 
 @Composable
-fun ProfileRowItem(label: String, value: String) {
+fun ProfileRowItem(label: String, value: String, tabular: Boolean = false) {
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 18.dp, vertical = 15.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(text = label, color = TextMuted, fontSize = 14.sp, fontWeight = FontWeight.Medium)
-        Text(text = value, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+        Text(
+            text = label,
+            color = TextSecondary,
+            fontSize = 13.5.sp,
+            fontWeight = FontWeight.Medium
+        )
+        Text(
+            text = value,
+            color = TextPrimary,
+            fontSize = 14.5.sp,
+            fontWeight = FontWeight.Bold,
+            style = if (tabular) C3TabularNumberStyle else MaterialTheme.typography.bodyLarge
+        )
     }
 }

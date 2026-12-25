@@ -4,10 +4,12 @@ import androidx.room.Entity
 import androidx.room.PrimaryKey
 
 import androidx.annotation.Keep
+import com.google.firebase.firestore.IgnoreExtraProperties
 
 // P3: Agregados vecinoDni/vecinoNombre para identificación legible en Web-C3
 // C4: Agregados latitudActual/longitudActual para tracking en tiempo real
 @Keep
+@IgnoreExtraProperties
 @Entity(tableName = "emergencias")
 data class Emergencia(
     @PrimaryKey
@@ -21,6 +23,7 @@ data class Emergencia(
     val latitudActual: Double? = null,
     val longitudActual: Double? = null,
     val estado: String = "PENDIENTE",
+    val esCoaccion: Boolean = false,
     val tipo: String = "SOS",
     val audioUrl: String? = null,
     val patrullaAsignadaId: String? = null,

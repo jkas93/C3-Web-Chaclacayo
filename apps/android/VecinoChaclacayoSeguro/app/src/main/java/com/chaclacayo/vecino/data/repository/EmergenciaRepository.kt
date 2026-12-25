@@ -15,25 +15,34 @@ class EmergenciaRepository(
 
     suspend fun hasPendingOutbox(): Boolean = emergenciaDao.hasPendingOutbox()
 
-    suspend fun createEmergencia(emergencia: Emergencia): Boolean {
+    suspend fun createEmergencia(emergencia: Emergencia): String? {
         // Guardar localmente primero (offline-first)
         emergenciaDao.insertEmergencia(emergencia)
-        
-        // Intentar sincronizar con Firestore
-        val success = firestoreService.createEmergencia(emergencia)
-        if (success) {
-            // ✅ Éxito: eliminar de Room para evitar re-sincronización duplicada
-            // (SyncWorker solo debe reintentar las que FALLARON)
+
+        // Intentar sincronizar con backend y usar el UUID generado por el servidor
+        val serverEmergenciaId = firestoreService.createEmergencia(emergencia)
+        if (!serverEmergenciaId.isNullOrBlank()) {
+            // ✅ Éxito: eliminar el borrador local para evitar re-sincronización duplicada
             emergenciaDao.deleteById(emergencia.id)
+            return serverEmergenciaId
         }
         // Si falló, queda en Room → SyncWorker la reintentará
-        return success
+        return null
+    }
+
+    fun observeEmergenciaActiva(vecinoId: String): Flow<Emergencia?> =
+        firestoreService.observeEmergenciaActivaNoCoaccion(vecinoId)
+
+    suspend fun getHistorialVisiblesRemoto(vecinoId: String): List<Emergencia> {
+        return firestoreService.getEmergenciasByVecino(vecinoId)
+            .filter { !it.esCoaccion && it.estado != "COACCION" }
+            .sortedByDescending { it.timestampMs }
     }
 
     suspend fun syncHistorialFromRemote(vecinoId: String) {
         val remoteEmergencias = firestoreService.getEmergenciasByVecino(vecinoId)
         remoteEmergencias
-            .filter { it.estado == "RESUELTA" || it.estado == "CANCELADA" }
+            .filter { !it.esCoaccion && (it.estado == "RESUELTA" || it.estado == "CANCELADA") }
             .forEach { emergencia ->
             emergenciaDao.insertEmergencia(emergencia)
         }

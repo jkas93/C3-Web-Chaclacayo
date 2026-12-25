@@ -1,28 +1,52 @@
 package com.chaclacayo.vecino.ui.perfil.options
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Campaign
-import androidx.compose.material.icons.filled.LocalHospital
-import androidx.compose.material.icons.filled.NotificationsActive
-import androidx.compose.material3.*
+import androidx.compose.material.icons.outlined.Campaign
+import androidx.compose.material.icons.outlined.LocalHospital
+import androidx.compose.material.icons.outlined.NotificationsActive
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import com.chaclacayo.vecino.ui.components.C3TopAppBar
+import com.chaclacayo.vecino.ui.theme.BgApp
+import com.chaclacayo.vecino.ui.theme.BorderColor
+import com.chaclacayo.vecino.ui.theme.BrandInkOnPrimary
+import com.chaclacayo.vecino.ui.theme.BrandPrimary
+import com.chaclacayo.vecino.ui.theme.C3Border
+import com.chaclacayo.vecino.ui.theme.C3Elevation
+import com.chaclacayo.vecino.ui.theme.C3Shapes
+import com.chaclacayo.vecino.ui.theme.SurfaceCard
+import com.chaclacayo.vecino.ui.theme.SurfaceSubtle
+import com.chaclacayo.vecino.ui.theme.TextPrimary
+import com.chaclacayo.vecino.ui.theme.TextSecondary
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NotificacionesScreen(
     onBack: () -> Unit,
@@ -33,68 +57,54 @@ fun NotificacionesScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text("Notificaciones", fontWeight = FontWeight.Bold) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Regresar")
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = Color.White,
-                    titleContentColor = Color(0xFF1E293B)
-                )
+            C3TopAppBar(
+                title = "Notificaciones",
+                subtitle = "Alertas y avisos vecinales",
+                onBack = onBack
             )
         },
-        containerColor = Color(0xFFF8FAFC)
+        containerColor = BgApp
     ) { padding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .padding(24.dp)
+                .verticalScroll(rememberScrollState())
+                .padding(16.dp)
         ) {
-            Text(
-                text = "Personaliza qué alertas deseas recibir en tu dispositivo.",
-                color = Color.Gray,
-                fontSize = 14.sp,
-                modifier = Modifier.padding(bottom = 24.dp)
-            )
-
-            Card(
-                colors = CardDefaults.cardColors(containerColor = Color.White),
-                shape = RoundedCornerShape(16.dp),
-                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+            Surface(
+                color = SurfaceCard,
+                shape = C3Shapes.Card,
+                border = BorderStroke(C3Border.Subtle, BorderColor),
+                shadowElevation = C3Elevation.Float,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column {
-                    // Emergencias (Siempre activo)
                     NotificationToggleRow(
-                        icon = Icons.Filled.NotificationsActive,
-                        title = "Alertas de Emergencia",
-                        description = "Sismos, desastres o peligros inminentes.",
+                        icon = Icons.Outlined.NotificationsActive,
+                        title = "Alertas de emergencia C3",
+                        description = "Confirmaciones de despacho, arribo de patrulla y avisos críticos del distrito.",
+                        badgeText = "Obligatorio por seguridad",
                         isChecked = true,
-                        onCheckedChange = null // null means disabled/always on
+                        onCheckedChange = null
                     )
-                    
-                    HorizontalDivider(color = Color(0xFFF1F5F9))
-                    
-                    // Boletines
+
+                    HorizontalDivider(color = BorderColor)
+
                     NotificationToggleRow(
-                        icon = Icons.Filled.Campaign,
-                        title = "Boletines de Seguridad",
-                        description = "Noticias y consejos preventivos de la comunidad.",
+                        icon = Icons.Outlined.Campaign,
+                        title = "Boletines de seguridad",
+                        description = "Recomendaciones preventivas, cortes viales y campañas de Serenazgo.",
                         isChecked = boletines,
                         onCheckedChange = { viewModel.toggleBoletines(it) }
                     )
 
-                    HorizontalDivider(color = Color(0xFFF1F5F9))
-                    
-                    // Reportes
+                    HorizontalDivider(color = BorderColor)
+
                     NotificationToggleRow(
-                        icon = Icons.Filled.LocalHospital,
-                        title = "Estado de Mis Reportes",
-                        description = "Avisos cuando una unidad (Serenazgo/Ambulancia) está en camino.",
+                        icon = Icons.Outlined.LocalHospital,
+                        title = "Estado de mis reportes",
+                        description = "Actualizaciones cuando un operador valida o cierra tu incidente.",
                         isChecked = reportes,
                         onCheckedChange = { viewModel.toggleReportes(it) }
                     )
@@ -105,45 +115,66 @@ fun NotificacionesScreen(
 }
 
 @Composable
-fun NotificationToggleRow(
+private fun NotificationToggleRow(
     icon: ImageVector,
     title: String,
     description: String,
+    badgeText: String? = null,
     isChecked: Boolean,
     onCheckedChange: ((Boolean) -> Unit)?
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(16.dp),
+            .padding(15.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(
-            modifier = Modifier
-                .size(40.dp)
-                .clip(RoundedCornerShape(8.dp))
-                .background(Color(0xFFE0E7FF)),
-            contentAlignment = Alignment.Center
+        Surface(
+            modifier = Modifier.size(38.dp),
+            shape = RoundedCornerShape(10.dp),
+            color = BgApp,
+            border = BorderStroke(C3Border.Subtle, BorderColor),
+            shadowElevation = C3Elevation.Card
         ) {
-            Icon(imageVector = icon, contentDescription = null, tint = Color(0xFF3730A3), modifier = Modifier.size(24.dp))
+            Box(contentAlignment = Alignment.Center) {
+                Icon(imageVector = icon, contentDescription = null, tint = TextPrimary, modifier = Modifier.size(19.dp))
+            }
         }
-        
-        Spacer(modifier = Modifier.width(16.dp))
-        
+
+        Spacer(modifier = Modifier.width(12.dp))
+
         Column(modifier = Modifier.weight(1f)) {
-            Text(text = title, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF1E293B))
-            Text(text = description, fontSize = 12.sp, color = Color.Gray, lineHeight = 16.sp)
+            Text(text = title, fontSize = 14.5.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
+            Text(text = description, fontSize = 12.sp, color = TextSecondary, lineHeight = 17.sp)
+            if (badgeText != null) {
+                Surface(
+                    shape = C3Shapes.Pill,
+                    color = SurfaceSubtle,
+                    modifier = Modifier.padding(top = 6.dp)
+                ) {
+                    Text(
+                        text = badgeText,
+                        fontSize = 10.5.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = TextSecondary,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                    )
+                }
+            }
         }
-        
-        Spacer(modifier = Modifier.width(16.dp))
-        
+
+        Spacer(modifier = Modifier.width(10.dp))
+
         Switch(
             checked = isChecked,
             onCheckedChange = onCheckedChange,
             enabled = onCheckedChange != null,
             colors = SwitchDefaults.colors(
-                checkedThumbColor = Color.White,
-                checkedTrackColor = Color(0xFF0F3A7A)
+                checkedThumbColor = BrandInkOnPrimary,
+                checkedTrackColor = BrandPrimary,
+                uncheckedThumbColor = BrandInkOnPrimary,
+                uncheckedTrackColor = SurfaceSubtle,
+                uncheckedBorderColor = BorderColor
             )
         )
     }
