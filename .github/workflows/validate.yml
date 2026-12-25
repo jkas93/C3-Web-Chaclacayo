@@ -70,7 +70,7 @@ jobs:
       - name: Validar Cloud Functions
         working-directory: backend/functions
         run: |
-          pnpm test -- --runInBand
+          pnpm exec jest --runInBand
           pnpm audit --prod
 
       - name: Validar reglas de seguridad e integración Firebase Emulators

@@ -55,4 +55,14 @@ jobs:
           RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
           RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
           MAPS_API_KEY: ${{ secrets.MAPS_API_KEY }}
-        run: ./gradlew :patrullaje-app:assembleRelease :vecino-app:assembleRelease --stacktrace
+          GOOGLE_SERVICES_PATRULLAJE_B64: ${{ secrets.GOOGLE_SERVICES_PATRULLAJE_B64 }}
+          GOOGLE_SERVICES_VECINO_B64: ${{ secrets.GOOGLE_SERVICES_VECINO_B64 }}
+        run: |
+          if [ -z "$GOOGLE_SERVICES_PATRULLAJE_B64" ] || [ -z "$GOOGLE_SERVICES_VECINO_B64" ]; then
+            echo "::notice::google-services.json no provisionado en GitHub Secrets; omitiendo assembleRelease."
+            exit 0
+          fi
+          printf '%s' "$GOOGLE_SERVICES_PATRULLAJE_B64" | base64 -d > PatrullajeChaclacayo/app/google-services.json
+          printf '%s' "$GOOGLE_SERVICES_VECINO_B64" | base64 -d > VecinoChaclacayoSeguro/app/google-services.json
+          ./gradlew :patrullaje-app:assembleRelease :vecino-app:assembleRelease --stacktrace
+          rm -f PatrullajeChaclacayo/app/google-services.json VecinoChaclacayoSeguro/app/google-services.json
